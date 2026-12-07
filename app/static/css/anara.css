@@ -498,9 +498,12 @@ details.mais[open] > summary::before { content: "▾ "; }
 .kcard:active { cursor: grabbing; }
 .kcard.arrastando { opacity: .5; }
 /* 07/12/2026: ordem dos produtos na proposta — alça de arrastar na linha do item */
-.col-arrastar { width: 22px; padding-left: 2px !important; padding-right: 0 !important; }
-.alca-arrastar { border: 0; background: none; color: var(--gray); cursor: grab; touch-action: none; padding: 4px 2px;
-  font-size: 14px; line-height: 1; letter-spacing: -3px; user-select: none; -webkit-user-select: none; }
+/* área de pegar de 32×40 px (antes 10×22: difícil de acertar no mouse e quase impossível no dedo) */
+.col-arrastar { width: 34px; padding-left: 0 !important; padding-right: 0 !important; }
+.alca-arrastar { border: 0; background: none; color: var(--gray); cursor: grab; touch-action: none;
+  min-width: 32px; min-height: 40px; padding: 8px 6px; border-radius: 6px;
+  font-size: 16px; line-height: 1; letter-spacing: -3px; user-select: none; -webkit-user-select: none; }
+.alca-arrastar:hover { background: var(--surface-2, #f4efe8); color: var(--ink, #2b2f45); }
 .alca-arrastar:active { cursor: grabbing; }
 .alca-arrastar:focus-visible { outline: 2px solid var(--copper, #b87333); border-radius: 3px; }
 tr.arrastando { opacity: .55; background: var(--surface-2, #f4efe8); }

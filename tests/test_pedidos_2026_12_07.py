@@ -8,6 +8,7 @@
 11. Pagamento: a cotação nasce com 30% de sinal, e o preço continua o da Tabela de preços (condição do saldo).
 (2. capas de almofada Decor: `tests/test_catalogo_tabela_2026_11_12.py` e os testes da Tabela de preços.)
 Depois da avaliação contra os concorrentes (mesmo dia): 300 fios 70/30 = 7% abaixo do 300 fios 100% algodão.
+E fronha de 3 e 4 abas (250 70/30 e 300 100%) com a margem da de 2 abas — antes tinha o preço da 2 abas custando mais.
 """
 import pytest
 from sqlmodel import select
@@ -308,3 +309,81 @@ def test_300_fios_7030_na_pagina_e_na_versao():
     assert linhas["P097"].b2b == round(0.93 * linhas["P082"].b2b, 2) < linhas["P082"].b2b   # lençol de baixo solteiro
     assert linhas["P097"].tabela == round(2 * linhas["P097"].b2b, 2)
     assert "07/12/2026" in tp.versao()
+
+
+# ---------------------------------------------------------------------------------------------------------
+# 07/12/2026 — fronha de 3 e 4 abas com a margem da de 2 abas (recomendação aceita pelo Matias)
+# ---------------------------------------------------------------------------------------------------------
+def test_fronha_3_4_abas_tem_a_margem_da_2_abas_em_toda_celula():
+    """Cada célula = dinheiro(célula da 2 abas × CNET 3/4 abas ÷ CNET 2 abas); só sobe (R200 fica igual à R198)."""
+    import json
+    import os
+    from decimal import Decimal, ROUND_HALF_UP
+    from scripts.tabela_precos_2026_12_07.subir_fronhas_3_4_abas import PAR_2_ABAS, PRECOS, fator
+    precos = json.load(open(PRECOS, encoding="utf-8"))["precos"]
+    assert os.path.basename(PRECOS) == "tabela_comercial_precos.json"
+    subiram = 0
+    for novo, base in PAR_2_ABAS.items():
+        assert ITENS[base]["descricao"] == "FRONHA 2 ABAS"
+        assert (ITENS[novo]["medida"], ITENS[novo]["especificacao"]) == (ITENS[base]["medida"], ITENS[base]["especificacao"])
+        f = fator(novo)
+        assert set(precos[novo]) == set(precos[base]) and len(precos[novo]) == 54
+        for cel, vals in precos[base].items():
+            esperado = [float((f * Decimal(str(v))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) for v in vals]
+            assert precos[novo][cel] == esperado, (novo, cel)
+            assert all(n >= v for n, v in zip(precos[novo][cel], vals))       # 3/4 abas nunca abaixo da 2 abas
+        subiram += f > 1
+    assert subiram == 6
+    assert fator("R200") == 1 and precos["R200"] == precos["R198"]           # KTC cotou a 3 abas abaixo da 2 abas
+    # 4 abas ≥ 3 abas na mesma medida
+    for quatro, tres in (("E06", "E05"), ("R201", "R199"), ("R202", "R200")):
+        assert all(q >= t for cel in precos[tres] for q, t in zip(precos[quatro][cel], precos[tres][cel]))
+
+
+def test_fronha_3_4_abas_na_pagina_com_a_mesma_margem_da_2_abas():
+    """SP · não contribuinte · 30/60/90, custo KTC 01/12 a 5,75: a margem da 3/4 abas = a da 2 abas (±0,1 p.p.)."""
+    from decimal import Decimal
+    from scripts.tabela_precos_2026_12_07.subir_fronhas_3_4_abas import PAR_2_ABAS, cnet_usd, fator
+    deducoes = Decimal("0.34485")      # ICMS 18% + PIS/COFINS 7,585% + encargo 4,8% + comissão 5% × 82%
+    for novo, base in PAR_2_ABAS.items():
+        if fator(novo) == 1:
+            continue
+        p_novo = Decimal(str(tp.preco_b2b(novo, "São Paulo", False, "30/60/90")))
+        p_base = Decimal(str(tp.preco_b2b(base, "São Paulo", False, "30/60/90")))
+        m_novo = 1 - deducoes - cnet_usd(novo) * Decimal("5.75") / p_novo
+        m_base = 1 - deducoes - cnet_usd(base) * Decimal("5.75") / p_base
+        assert abs(m_novo - m_base) < Decimal("0.001"), (novo, m_novo, m_base)
+        assert p_novo > p_base
+    assert "fronhas 3/4 abas em 07/12/2026" in tp.versao()
+
+
+# ---------------------------------------------------------------------------------------------------------
+# 07/12/2026 — a alça ⋮⋮ aparecia mas não arrastava: o navegador seguia com o CSS/JS antigos do cache, porque o
+# `?v=` dos estáticos era um texto fixo ("crm-2026-10-15") que ninguém trocou no deploy. Agora é o conteúdo.
+# ---------------------------------------------------------------------------------------------------------
+def test_versao_dos_estaticos_muda_quando_um_css_ou_js_muda(tmp_path):
+    from app.templating import VERSAO_ESTATICA, _versao_estatica
+    assert VERSAO_ESTATICA == _versao_estatica() and VERSAO_ESTATICA != "crm-2026-10-15"
+    (tmp_path / "js").mkdir()
+    (tmp_path / "js" / "cotacao.js").write_text("antigo")
+    (tmp_path / "anara.css").write_text(".a{}")
+    (tmp_path / "logo.png").write_bytes(b"x")
+    v1 = _versao_estatica(tmp_path)
+    (tmp_path / "logo.png").write_bytes(b"y")                      # imagem não entra
+    assert _versao_estatica(tmp_path) == v1
+    (tmp_path / "js" / "cotacao.js").write_text("novo")            # JS mudou → versão nova
+    v2 = _versao_estatica(tmp_path)
+    assert v2 != v1
+    (tmp_path / "anara.css").write_text(".a{color:red}")           # CSS mudou → versão nova
+    assert _versao_estatica(tmp_path) not in (v1, v2)
+
+
+def test_tela_da_cotacao_pede_o_css_e_o_js_da_versao_atual(session, fornecedores):
+    from app.templating import VERSAO_ESTATICA
+    from app.routers import cotacoes as rcot
+    cot, _itens = _cotacao_com_tres_itens(session, fornecedores)
+    html = bytes(chamar(rcot.detalhe, RequestFalsa(_novo_usuario("VENDEDOR_INTERNO"), path=f"/cotacoes/{cot.id}"),
+                        cotacao_id=cot.id, session=session).body).decode()
+    assert f"/static/js/cotacao.js?v={VERSAO_ESTATICA}" in html
+    assert f"/static/css/anara.css?v={VERSAO_ESTATICA}" in html
+    assert "data-arrastar" in html

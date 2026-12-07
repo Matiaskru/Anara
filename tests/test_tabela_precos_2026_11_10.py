@@ -95,9 +95,15 @@ def test_cada_celula_bate_com_a_planilha():
 
     Exceção deliberada: o 300 fios 70/30 (P096–P110) foi revisto em 07/12/2026 para 93% do 300 100% algodão
     (`scripts/tabela_precos_2026_12_07/baixar_300_7030.py`); a regra nova é conferida célula a célula em
-    `tests/test_pedidos_2026_12_07.py::test_300_fios_7030_e_93pct_do_100_algodao_em_toda_celula`."""
+    `tests/test_pedidos_2026_12_07.py::test_300_fios_7030_e_93pct_do_100_algodao_em_toda_celula`.
+    E as fronhas de 3 e 4 abas que subiram no mesmo dia para a margem da de 2 abas (E02, E05, E06, R199, R201, R202;
+    `subir_fronhas_3_4_abas.py`; conferidas em `test_fronha_3_4_abas_tem_a_margem_da_2_abas_em_toda_celula`).
+    A R200 não mudou (custo KTC menor que o da 2 abas) e continua conferida aqui."""
     import os
     from scripts.tabela_precos_2026_12_07.baixar_300_7030 import EQUIVALENTE
+    from scripts.tabela_precos_2026_12_07.subir_fronhas_3_4_abas import PAR_2_ABAS, fator
+    fronhas_revistas = {c for c in PAR_2_ABAS if fator(c) > 1}
+    assert len(fronhas_revistas) == 6
     if not os.path.exists(REV5):
         pytest.skip("planilha REV5 não está nesta máquina")
     base = openpyxl.load_workbook(REV5, data_only=True)["BASE"]
@@ -105,7 +111,7 @@ def test_cada_celula_bate_com_a_planilha():
     for r in base.iter_rows(min_row=2, values_only=True):
         if not r[0]:
             continue
-        if r[1] in EQUIVALENTE:
+        if r[1] in EQUIVALENTE or r[1] in fronhas_revistas:
             revistas += 1
             continue
         for k, prazo in enumerate(tp.PRAZOS):
@@ -117,7 +123,7 @@ def test_cada_celula_bate_com_a_planilha():
             escada = [float(preco_por_desconto(tabela, D(d))) for d in ("0.10", "0.20", "0.30", "0.40")]
             assert [float(tabela), *escada, b2b] == pytest.approx([float(x) for x in bloco], abs=0.001), (r[0], prazo)
             conferidas += 1
-    assert revistas == 15 * 54 and conferidas == 58644 - 15 * 54 * 6
+    assert revistas == (15 + 6) * 54 and conferidas == 58644 - (15 + 6) * 54 * 6
 
 
 def test_cambio_novo_nao_mexe_no_preco(session):

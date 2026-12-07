@@ -448,6 +448,10 @@ margem, mas sim o preço"; 12/11: "deixe a tabela e o sistema coerentes").
 - **07/12/2026 — 300 fios 70/30 (P096–P110) = 93% do 300 fios 100% algodão** da mesma peça, célula a célula
   (`scripts/tabela_precos_2026_12_07/baixar_300_7030.py`, idempotente; versão "rev. 5 · 300 fios 70/30 em
   07/12/2026"). A REV5 o deixava acima do 100% algodão (fórmula provisória de outubro); a KTC cobra ~7% menos.
+- **07/12/2026 — fronha de 3 e 4 abas (E02, E05, E06, R199, R201, R202) com a margem da de 2 abas**: célula =
+  célula da 2 abas × CNET 3/4 abas ÷ CNET 2 abas (KTC 01/12; o câmbio se cancela), só sobe — R200 (KTC cotou
+  a 3 abas abaixo da 2 abas) ficou igual à R198 (`scripts/tabela_precos_2026_12_07/subir_fronhas_3_4_abas.py`).
+  400 e 600 fios não foram mexidos. Versão "rev. 5 · 300 fios 70/30 e fronhas 3/4 abas em 07/12/2026".
 
 ## Workflow comercial (Sessão 6)
 

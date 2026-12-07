@@ -137,9 +137,28 @@ def custo_pendente(status) -> bool:
     return str(status or "").upper() in ("A_COTAR", "REVIEW_REQUIRED")
 
 
-#: Versão dos arquivos estáticos. Entra como `?v=` nas URLs de CSS/JS para o navegador não
-#: reaproveitar um cache da fase anterior (o JavaScript antigo quebrava a tela nova).
-VERSAO_ESTATICA = "crm-2026-10-15"   # CSS novo do CRM de relacionamento (ações em linha, abas roláveis)
+def _versao_estatica(raiz=None) -> str:
+    """Impressão digital do CSS/JS em `app/static` (caminho + conteúdo).
+
+    Entra como `?v=` nas URLs de CSS/JS para o navegador não reaproveitar um cache da fase anterior
+    (o JavaScript antigo quebrava a tela nova). Até 07/12/2026 era um texto fixo trocado à mão
+    ("crm-2026-10-15"): o deploy de 07/12 mudou `cotacao.js` e `anara.css` sem trocar o texto, e o navegador
+    das vendedoras seguiu com os arquivos antigos — a alça ⋮⋮ aparecia (HTML novo) mas não arrastava
+    (CSS/JS velhos do cache). Agora muda sozinha sempre que um CSS ou JS muda.
+    """
+    import hashlib
+    from pathlib import Path
+    raiz = Path(raiz) if raiz is not None else Path(__file__).resolve().parent / "static"
+    h = hashlib.sha256()
+    for p in sorted(raiz.rglob("*")):
+        if p.is_file() and p.suffix in (".css", ".js"):
+            h.update(p.relative_to(raiz).as_posix().encode())
+            h.update(b"\0")
+            h.update(p.read_bytes())
+    return h.hexdigest()[:12]
+
+
+VERSAO_ESTATICA = _versao_estatica()
 templates.env.globals["versao_estatica"] = VERSAO_ESTATICA
 templates.env.globals["custo_pendente"] = custo_pendente
 templates.env.globals["pill_pos_venda"] = pill_pos_venda

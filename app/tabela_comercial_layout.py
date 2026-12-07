@@ -9,7 +9,7 @@ P016 "(taupe, navy blue)"; protetores de colchão "· impermeável · manta 120 
 "antiderrapante"; capa de almofada de tricô N52 ("a definir") desdobrada em N81–N88 (orçamento Decor 191026).
 """
 
-VERSAO = '15/10/2026 — rev. 5 · 300 fios 70/30 em 07/12/2026'
+VERSAO = '15/10/2026 — rev. 5 · 300 fios 70/30 e fronhas 3/4 abas em 07/12/2026'
 
 #: 226 produtos (9 sob consulta) e 43 cabeçalhos de seção
 LINHAS = [{'tipo': 'secao', 'nivel': 1, 'texto': 'TOALHAS'},

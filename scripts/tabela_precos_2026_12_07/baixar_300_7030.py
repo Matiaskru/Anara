@@ -21,7 +21,8 @@ PRECOS = os.path.join(RAIZ, "app", "tabela_comercial_precos.json")
 LAYOUT = os.path.join(RAIZ, "app", "tabela_comercial_layout.py")
 
 FATOR = Decimal("0.93")
-VERSAO = "15/10/2026 — rev. 5 · 300 fios 70/30 em 07/12/2026"
+#: versão final do dia (o mesmo texto em `subir_fronhas_3_4_abas.py`): rodar qualquer um dos dois de novo não a regride
+VERSAO = "15/10/2026 — rev. 5 · 300 fios 70/30 e fronhas 3/4 abas em 07/12/2026"
 
 #: 300 70/30 → 300 100% algodão da mesma peça e medida (ordem da Tabela de preços)
 EQUIVALENTE = {
