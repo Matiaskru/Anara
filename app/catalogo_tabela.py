@@ -13,6 +13,12 @@ auditoria). Peso: estimativa da família (a KTC não informou) — status ESTIMA
 
 600 fios: não existe tecido 600TC no cadastro de tecidos. O EXW é o COTADO (o motor industrial não entra); o
 tecido 400TC 100% algodão só preenche composição/trama, e o SKU grava 600 fios e "600TC Sateen 100% Cotton".
+
+07/12/2026: as capas de almofada de tricô da Decor (N81–N88, orçamento "ORÇAMENTO ANARA - 191026", dados em
+`app/decor_almofadas_2026_12_07.json`) entram pela mesma tela. São fornecedor nacional: o produto é montado com a
+família da capa (Cushion Cover) e o custo de compra BRUTO é registrado pelo caminho do Admin
+(`governanca_produtos.registrar_custo_nacional`, base bruto → crédito de PIS/COFINS da Decor). Sem peso: fornecedor
+nacional não tem frete internacional.
 """
 import json
 import os
@@ -23,12 +29,21 @@ from typing import List, Optional
 from sqlmodel import Session, select
 
 ARQUIVO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ktc_20_10_2026_itens.json")
+ARQUIVO_DECOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "decor_almofadas_2026_12_07.json")
 ORIGEM = "catalogo-tabela-2026-11-12"
+ORIGEM_DECOR = "catalogo-tabela-2026-12-07"
 CENARIO = {"estado_destino": "São Paulo", "contribuinte": "nao", "condicao_pagamento": "30"}
 
 
 def carregar() -> dict:
     with open(ARQUIVO, encoding="utf-8") as f:
+        dados = json.load(f)
+    dados["data_ref"] = date.fromisoformat(dados["data"])
+    return dados
+
+
+def carregar_decor() -> dict:
+    with open(ARQUIVO_DECOR, encoding="utf-8") as f:
         dados = json.load(f)
     dados["data_ref"] = date.fromisoformat(dados["data"])
     return dados
@@ -48,6 +63,18 @@ def material_por_nome(session: Session, nome: str):
     return achados[0]
 
 
+def nome_do_tapete(nome_da_familia: str) -> str:
+    """O tapete de banheiro (família Bath Mat, borda em relevo) não é "toalha de piso": o nome diz o que ele é.
+
+    07/12/2026 (Matias: "no tapete de banheiro tem que colocar que ele é antiderrapante"). O resto do nome (medida,
+    gramatura, composição) continua sendo o da família.
+    """
+    prefixo = "Toalha de piso "
+    if not nome_da_familia.startswith(prefixo):
+        raise ValueError(f"nome inesperado para o tapete: {nome_da_familia!r}")
+    return "Tapete de banheiro felpudo antiderrapante " + nome_da_familia[len(prefixo):] + " · borda em relevo"
+
+
 def produto_novo(session: Session, item: dict, dados: dict):
     """Produto em memória (fora da sessão) do item, com o EXW cotado e a `sku_key` da tabela."""
     from app import calculadora as calc
@@ -56,6 +83,7 @@ def produto_novo(session: Session, item: dict, dados: dict):
         p = calc.produto_simulado(session, familia=item["familia"], largura_cm=item["largura_cm"],
                                   comprimento_cm=item["comprimento_cm"], gsm=item["gsm"],
                                   composicao_toalha=item["composicao_toalha"])
+        p.nome = nome_do_tapete(p.nome)
     else:
         mat = material_por_nome(session, item["material"])
         kw = dict(familia=item["familia"], largura_cm=item["largura_cm"], comprimento_cm=item["comprimento_cm"],
@@ -72,6 +100,37 @@ def produto_novo(session: Session, item: dict, dados: dict):
     p.exw_cotado_data = dados["data_ref"]
     p.exw_cotado_fonte = fonte(item, dados)
     return p
+
+
+def produto_novo_decor(session: Session, item: dict, dados: dict):
+    """Capa de almofada Decor em memória (fora da sessão), com o CNET do custo bruto do orçamento.
+
+    O CNET em memória só serve à prévia; no cadastro o custo é registrado como referência versionada.
+    """
+    from app import custo_service as cs
+    from app.dinheiro import para_float
+    from app.models import CostMethod, Fornecedor, Produto
+    fornecedor = session.exec(select(Fornecedor).where(Fornecedor.codigo == dados["fornecedor"])).first()
+    if fornecedor is None:
+        raise ValueError(f"fornecedor {dados['fornecedor']} não cadastrado")
+    conta = cs.cnet_nacional(item["custo_bruto"], icms_pct=cs.DECOR_ICMS_CREDITO,
+                             pis_cofins_pct=cs.DECOR_PIS_COFINS_CREDITO)
+    return Produto(sku_key=item["sku_key"], categoria="Capa de Almofada", familia="Cushion Cover",
+                   nome=item["nome"], especificacao=item["especificacao"], fornecedor_id=fornecedor.id,
+                   cotton_pct=0.5, largura_cm=float(item["largura_cm"]), comprimento_cm=float(item["comprimento_cm"]),
+                   cost_method=CostMethod.decor_direct.value, custo_unitario=para_float(conta.cnet),
+                   nome_original=f"Capa de almofada {item['medida']} Decor Tricot modelo {item['modelo_decor'].title()}",
+                   ativo=True)
+
+
+def _itens(session: Session):
+    """(item, dados, produto existente ou None, montar) de todos os itens — KTC 20/10 e capas Decor."""
+    from app.models import Produto
+    ktc, decor = carregar(), carregar_decor()
+    for dados, itens, montar in ((ktc, ktc["novos"], produto_novo), (decor, decor["itens"], produto_novo_decor)):
+        for it in itens:
+            existente = session.exec(select(Produto).where(Produto.sku_key == it["sku_key"])).first()
+            yield it, dados, existente, montar
 
 
 @dataclass
@@ -105,15 +164,12 @@ def previa(session: Session) -> List[LinhaPrevia]:
     """Cada item novo: existe? com que B2B sairia? — sem gravar nada (produto em memória, fora da sessão)."""
     from app import pricing_service as ps
     from app import tabela_precos as tp
-    from app.models import Produto
     from app.routers.calculadora import _cenario_do_form
-    dados = carregar()
     cen = _cenario_do_form(session, CENARIO)
     linhas = []
     with ps.cache_de_leitura(session):
-        for it in dados["novos"]:
-            existente = session.exec(select(Produto).where(Produto.sku_key == it["sku_key"])).first()
-            prod = existente if existente is not None else produto_novo(session, it, dados)
+        for it, dados, existente, montar in list(_itens(session)):
+            prod = existente if existente is not None else montar(session, it, dados)
             b2b, status = _b2b(session, prod, cen)
             linhas.append(LinhaPrevia(codigo=it["codigo"], nome=prod.nome,
                                       produto_id=existente.id if existente is not None else None,
@@ -129,12 +185,14 @@ def cadastrar(session: Session, ator) -> dict:
     from app import governanca_produtos as gov
     from app import pricing_service as ps
     from app.dados_2026_09_21 import recalcular_preco_base_catalogo
-    from app.models import Produto
-    dados = carregar()
     criados, existentes = [], []
-    for it in dados["novos"]:
-        if session.exec(select(Produto).where(Produto.sku_key == it["sku_key"])).first() is not None:
+    for it, dados, existente, montar in list(_itens(session)):
+        if existente is not None:
             existentes.append(it["codigo"])
+            continue
+        if montar is produto_novo_decor:
+            _cadastrar_decor(session, it, dados, ator)
+            criados.append(it["codigo"])
             continue
         prod = produto_novo(session, it, dados)
         prod.precisa_revisao = False
@@ -155,3 +213,23 @@ def cadastrar(session: Session, ator) -> dict:
     preco_base = recalcular_preco_base_catalogo(session)
     ps.invalidar_cache_de_leitura()
     return {"criados": criados, "ja_existiam": existentes, "preco_base": preco_base}
+
+
+def _cadastrar_decor(session: Session, it: dict, dados: dict, ator) -> None:
+    """Capa de almofada Decor: cria o SKU e registra o custo BRUTO do orçamento (versão, fonte, auditoria)."""
+    from app import admin_service as adm
+    from app import governanca_produtos as gov
+    from app import pricing_service as ps
+    prod = produto_novo_decor(session, it, dados)
+    prod.custo_unitario = None                       # o custo nasce da referência registrada abaixo
+    prod.precisa_revisao = False
+    prod.custo_ref_nota = f"Item {it['codigo']} da Tabela de preços (orçamento Decor {dados['documento']})"
+    prod.margem_padrao_pct = ps.margem_padrao(session, prod).margem_pct
+    session.add(prod)
+    session.flush()
+    motivo = (f"Item {it['codigo']} da Tabela de preços (Decor Tricot, {dados['documento']}), "
+              "cadastrado no catálogo para a vendedora cotar")
+    adm.registrar(session, ator=ator, acao="CRIAR_PRODUTO", entidade="Produto", entidade_id=prod.id,
+                  escopo=f"SKU {prod.sku_key}", antes="—", depois=prod.nome, motivo=motivo, origem=ORIGEM_DECOR)
+    gov.registrar_custo_nacional(session, prod, valor=it["custo_bruto"], base="bruto", data_ref=dados["data_ref"],
+                                 documento=dados["documento"], fonte=dados["fonte"], motivo=motivo, ator=ator)

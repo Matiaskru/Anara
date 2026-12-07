@@ -264,6 +264,9 @@ class TipoFrete(str, enum.Enum):
     fob = "FOB"
     a_combinar = "A_COMBINAR"
     outro = "OUTRO"
+    # 07/12/2026 (Matias): fora de São Paulo capital o frete é cobrado do cliente à parte — a proposta diz isso,
+    # sem valor, fora do total, e não trava a emissão (como A_COMBINAR). `freight_type` é texto: sem migration.
+    a_parte = "A_PARTE"
 
 
 # ---------------------------------------------------------------------------

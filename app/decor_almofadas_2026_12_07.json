@@ -1,0 +1,105 @@
+{
+ "documento": "ORÇAMENTO ANARA - 191026",
+ "fornecedor": "DECOR_TRICOT",
+ "fonte": "Decor Tricot",
+ "data": "2026-10-19",
+ "nota": "Capas de almofada de tricô (Decor Tricot). Custo de compra BRUTO do orçamento; CNET = bruto × 0,9075 (crédito PIS/COFINS, sem ICMS). Substituem a N52 (\"medida a definir\") na Tabela de preços (07/12/2026).",
+ "itens": [
+  {
+   "codigo": "N81",
+   "modelo_decor": "RELEVO",
+   "modelo_anara": "Tunis",
+   "medida": "35x50",
+   "largura_cm": 35,
+   "comprimento_cm": 50,
+   "custo_bruto": 148.7,
+   "sku_key": "DECOR_TRICOT · Capa de almofada · RELEVO · 35x50",
+   "nome": "Capa de almofada 35x50 · tricô modelo Tunis",
+   "especificacao": "50% algodão / 50% acrílico · 35x50 · tricô modelo Tunis"
+  },
+  {
+   "codigo": "N82",
+   "modelo_decor": "RELEVO",
+   "modelo_anara": "Tunis",
+   "medida": "30x40",
+   "largura_cm": 30,
+   "comprimento_cm": 40,
+   "custo_bruto": 127.89,
+   "sku_key": "DECOR_TRICOT · Capa de almofada · RELEVO · 30x40",
+   "nome": "Capa de almofada 30x40 · tricô modelo Tunis",
+   "especificacao": "50% algodão / 50% acrílico · 30x40 · tricô modelo Tunis"
+  },
+  {
+   "codigo": "N83",
+   "modelo_decor": "SOFIA",
+   "modelo_anara": "Sinai",
+   "medida": "35x50",
+   "largura_cm": 35,
+   "comprimento_cm": 50,
+   "custo_bruto": 146.3,
+   "sku_key": "DECOR_TRICOT · Capa de almofada · SOFIA · 35x50",
+   "nome": "Capa de almofada 35x50 · tricô modelo Sinai",
+   "especificacao": "50% algodão / 50% acrílico · 35x50 · tricô modelo Sinai"
+  },
+  {
+   "codigo": "N84",
+   "modelo_decor": "SOFIA",
+   "modelo_anara": "Sinai",
+   "medida": "30x40",
+   "largura_cm": 30,
+   "comprimento_cm": 40,
+   "custo_bruto": 125.82,
+   "sku_key": "DECOR_TRICOT · Capa de almofada · SOFIA · 30x40",
+   "nome": "Capa de almofada 30x40 · tricô modelo Sinai",
+   "especificacao": "50% algodão / 50% acrílico · 30x40 · tricô modelo Sinai"
+  },
+  {
+   "codigo": "N85",
+   "modelo_decor": "AREZZO",
+   "modelo_anara": "Nilo",
+   "medida": "35x50",
+   "largura_cm": 35,
+   "comprimento_cm": 50,
+   "custo_bruto": 146.3,
+   "sku_key": "DECOR_TRICOT · Capa de almofada · AREZZO · 35x50",
+   "nome": "Capa de almofada 35x50 · tricô modelo Nilo",
+   "especificacao": "50% algodão / 50% acrílico · 35x50 · tricô modelo Nilo"
+  },
+  {
+   "codigo": "N86",
+   "modelo_decor": "AREZZO",
+   "modelo_anara": "Nilo",
+   "medida": "30x40",
+   "largura_cm": 30,
+   "comprimento_cm": 40,
+   "custo_bruto": 125.82,
+   "sku_key": "DECOR_TRICOT · Capa de almofada · AREZZO · 30x40",
+   "nome": "Capa de almofada 30x40 · tricô modelo Nilo",
+   "especificacao": "50% algodão / 50% acrílico · 30x40 · tricô modelo Nilo"
+  },
+  {
+   "codigo": "N87",
+   "modelo_decor": "SISSI",
+   "modelo_anara": "Alexandria",
+   "medida": "35x50",
+   "largura_cm": 35,
+   "comprimento_cm": 50,
+   "custo_bruto": 145.0,
+   "sku_key": "DECOR_TRICOT · Capa de almofada · SISSI · 35x50",
+   "nome": "Capa de almofada 35x50 · tricô modelo Alexandria",
+   "especificacao": "50% algodão / 50% acrílico · 35x50 · tricô modelo Alexandria"
+  },
+  {
+   "codigo": "N88",
+   "modelo_decor": "SISSI",
+   "modelo_anara": "Alexandria",
+   "medida": "30x40",
+   "largura_cm": 30,
+   "comprimento_cm": 40,
+   "custo_bruto": 124.7,
+   "sku_key": "DECOR_TRICOT · Capa de almofada · SISSI · 30x40",
+   "nome": "Capa de almofada 30x40 · tricô modelo Alexandria",
+   "especificacao": "50% algodão / 50% acrílico · 30x40 · tricô modelo Alexandria"
+  }
+ ]
+}

@@ -25,6 +25,15 @@ from app.spec_parser import FAMILIAS_CALCULAVEIS
 
 FAMILIAS_TOALHA = ("Bath Towel", "Hand Towel", "Bath Mat", "Pool Towel", "Wash Cloth")
 
+#: Lençol de cima com festonê (07/12/2026, Matias: "Lençol de cima precisa da opção com festonê"). A KTC confirmou
+#: que faz, mas não deu preço ("depende do tamanho do lençol e do número de pontos", resposta de 01/12/2026) — e o
+#: Matias: "se não tiver como calcular, não calcule mesmo pela calculadora". Então a opção existe, o nome diz
+#: "com festonê" e o produto vira PEDIDO DE COTAÇÃO à KTC (A_COTAR): sem preço até a KTC cotar.
+FAMILIAS_FESTONE_A_COTAR = ("Top Sheet",)
+MOTIVO_FESTONE_A_COTAR = ("Lençol de cima com festonê: a KTC faz, mas ainda não cotou o preço (depende do tamanho "
+                          "do lençol e do número de pontos). O sistema não calcula — registre o pedido para cotar "
+                          "com a KTC.")
+
 # família → (rótulo em português, categoria do catálogo, tipo de entrada)
 FAMILIAS = [
     ("Flat Sheet", "Lençol plano", "Lençol Plano", "tecido"),
@@ -128,6 +137,8 @@ def produto_simulado(session: Session, familia: str, largura_cm: Optional[float]
         produto.fechamento = f"flap {flap_cm:g} cm" if flap_cm else "flap 20 cm"
         if festone:
             produto.acabamento = ((acabamento + " · ") if acabamento else "") + "festonê"
+    if festone and familia in FAMILIAS_FESTONE_A_COTAR:
+        produto.acabamento = ((acabamento + " · ") if acabamento else "") + "festonê"
     if material:
         produto.material_ref = material.material
         produto.thread_count = material.thread_count
@@ -198,6 +209,8 @@ def calcular(session: Session, familia: str, largura_cm: Optional[float],
         validar_entrada(familia, largura_cm, comprimento_cm, gsm, abas, flap_cm)
     except EntradaInvalida as e:
         return {"calculavel": False, "familia": familia, "motivo": str(e), "entrada_invalida": True}
+    if festone and familia in FAMILIAS_FESTONE_A_COTAR:
+        return {"calculavel": False, "familia": familia, "motivo": MOTIVO_FESTONE_A_COTAR}
     produto = produto_simulado(session, familia, largura_cm, comprimento_cm, material_id, gsm,
                                plain_or_stripe, outros_custos_usd, acabamento,
                                abas=abas, flap_cm=flap_cm, festone=festone,
@@ -375,6 +388,8 @@ def sku_key_da_calculadora(produto: Produto, familia: str, largura_cm: Optional[
     if TIPO_POR_FAMILIA.get(familia) == "fronha":
         # construções diferentes são SKUs diferentes: 4 abas com festonê não é a standard
         chave += f" · {produto.construcao} · {produto.fechamento}" + (" · festonê" if festone else "")
+    elif festone and familia in FAMILIAS_FESTONE_A_COTAR:
+        chave += " · festonê"                       # lençol de cima com festonê não é o liso (07/12/2026)
     return chave
 
 
@@ -390,6 +405,8 @@ def salvar_no_catalogo(session: Session, familia: str, largura_cm: Optional[floa
     Calculável entra com o custo do motor industrial. Sem fórmula entra sem custo, marcado para
     revisão — vira um pedido de cotação à KTC, e aparece no relatório de qualidade.
     """
+    if festone and familia in FAMILIAS_FESTONE_A_COTAR:
+        calculavel = False          # sem preço da KTC: entra como pedido de cotação, seja o que for que a tela mande
     if calculavel and familia in FAMILIAS_CALCULAVEIS:
         validar_entrada(familia, largura_cm, comprimento_cm, gsm, abas, flap_cm)   # levanta
     produto = produto_simulado(session, familia, largura_cm, comprimento_cm, material_id, gsm,

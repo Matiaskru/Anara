@@ -117,10 +117,13 @@ def avaliar(session: Session, cotacao: Cotacao, *, frete: Optional[dict] = None
     """Prontidão da cotação agora, com a aprovação vigente resolvida do banco."""
     itens = itens_de(session, cotacao.id)
     fp = wf.fingerprint(cotacao, itens)
-    desatualizada = estado_desatualizado(session, cotacao, itens) \
-        and not cotacao.premissas_mantidas_aprovadas
+    # 07/12/2026 (Matias): premissa mais nova (câmbio, custo novo da KTC) NÃO pede mais aprovação — "se tá na
+    # tabela, calculadora ou dentro do que a KTC mandou pra gente agora, pode liberar sempre". As vendedoras
+    # pediam aprovação sem entender por quê (preço da tabela, nada abaixo do B2B). A premissa nova continua
+    # DETECTADA (`adm.premissas_desatualizadas`: aviso na tela com "Atualizar e recalcular") e o rascunho continua
+    # sem mudar sozinho. Preço abaixo do B2B continua sendo exceção a aprovar.
     return wf.avaliar(cotacao, itens, frete=frete,
-                      premissas_desatualizadas=desatualizada,
+                      premissas_desatualizadas=False,
                       aprovacao_vigente=aprovacao_vigente(session, cotacao.id, fp))
 
 

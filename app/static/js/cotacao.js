@@ -77,6 +77,8 @@
     if (!f) return "—";
     if (f.tipo === "FOB") return "Por conta do cliente";
     if (f.tipo === "A_COMBINAR") return "A combinar";
+    if (f.tipo === "A_PARTE") return "Cobrado à parte";
+    if (f.incluso) return "Incluso";
     if (f.incluido_no_total && f.valor) return brl(f.valor);
     if (f.tipo === "CIF") return "a definir";
     return "—";
@@ -447,4 +449,66 @@
     if (!r.ok) { anaraToast(r.erro, "erro"); return; }
     location.reload();
   };
+
+  // ------------------------------------------------------------------------
+  // Ordem dos produtos na proposta (07/12/2026): arrastar a alça ⋮⋮ (mouse ou dedo) ou setas do teclado
+  // na alça. O servidor grava; a tela e o PDF seguem essa ordem. Ordem não muda preço nem aprovação.
+  // ------------------------------------------------------------------------
+  const corpoItens = $("#corpo-itens");
+  if (corpoItens && EDITAVEL) {
+    const linhas = () => $$("tr[data-item-id]", corpoItens);
+    const ordemAtual = () => linhas().map(tr => tr.dataset.itemId).join(",");
+    async function salvarOrdem(antes) {
+      const agora = ordemAtual();
+      if (agora === antes) return;
+      const r = await anaraFetch(`/cotacoes/${COTACAO_ID}/itens/ordem`, {method: "POST", form: {ordem: agora}});
+      if (!r.ok) {                                   // volta como estava
+        const porId = Object.fromEntries(linhas().map(tr => [tr.dataset.itemId, tr]));
+        antes.split(",").forEach(id => { if (porId[id]) corpoItens.appendChild(porId[id]); });
+        anaraToast(r.erro, "erro");
+        return;
+      }
+      anaraToast("Ordem dos produtos salva.", "ok");
+    }
+    let arrastando = null, ordemAntes = null;
+    function mover(e) {
+      if (!arrastando) return;
+      e.preventDefault();
+      const alvo = document.elementFromPoint(e.clientX, e.clientY)?.closest("tr[data-item-id]");
+      if (!alvo || alvo === arrastando || alvo.parentNode !== corpoItens) return;
+      const caixa = alvo.getBoundingClientRect();
+      corpoItens.insertBefore(arrastando, e.clientY < caixa.top + caixa.height / 2 ? alvo : alvo.nextSibling);
+    }
+    function soltar() {
+      if (!arrastando) return;
+      arrastando.classList.remove("arrastando");
+      arrastando = null;
+      document.removeEventListener("pointermove", mover);
+      document.removeEventListener("pointerup", soltar);
+      document.removeEventListener("pointercancel", soltar);
+      salvarOrdem(ordemAntes);
+    }
+    corpoItens.addEventListener("pointerdown", (e) => {
+      const alca = e.target.closest("[data-arrastar]");
+      if (!alca || (e.button !== undefined && e.button !== 0)) return;
+      e.preventDefault();
+      arrastando = alca.closest("tr");
+      ordemAntes = ordemAtual();
+      arrastando.classList.add("arrastando");
+      document.addEventListener("pointermove", mover);
+      document.addEventListener("pointerup", soltar);
+      document.addEventListener("pointercancel", soltar);
+    });
+    corpoItens.addEventListener("keydown", (e) => {
+      const alca = e.target.closest("[data-arrastar]");
+      if (!alca || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      e.preventDefault();
+      const tr = alca.closest("tr"), antes = ordemAtual();
+      const vizinho = e.key === "ArrowUp" ? tr.previousElementSibling : tr.nextElementSibling;
+      if (!vizinho) return;
+      corpoItens.insertBefore(tr, e.key === "ArrowUp" ? vizinho : vizinho.nextSibling);
+      alca.focus();
+      salvarOrdem(antes);
+    });
+  }
 })();

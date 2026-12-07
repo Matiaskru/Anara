@@ -594,7 +594,10 @@ def test_revalidar_bloqueia_compromisso_mas_nao_a_proposta(session, daune, clien
 # ===========================================================================
 # P0 §62 — premissa desatualizada
 # ===========================================================================
-def test_p0_premissa_desatualizada_nao_emite_em_silencio(session, daune, cliente):
+def test_p0_premissa_desatualizada_e_detectada_e_nao_pede_mais_aprovacao(session, daune, cliente):
+    """07/12/2026 (Matias): premissa mais nova não pede mais aprovação — "se tá na tabela, calculadora ou dentro
+    do que a KTC mandou, pode liberar sempre". Antes: exceção PREMISSA_DESATUALIZADA_MANTIDA e `pode_emitir` False.
+    Continua valendo: o rascunho não muda sozinho e a premissa nova é detectada (aviso + "Atualizar e recalcular")."""
     from app import admin_service as adm
     from app import custo_service as cs
 
@@ -619,12 +622,13 @@ def test_p0_premissa_desatualizada_nao_emite_em_silencio(session, daune, cliente
 
     item = ws.itens_de(session, cot.id)[0]
     assert D(item.custo_unitario) == D("100.00")        # continua V1
+    assert adm.premissas_desatualizadas(session, cot, ws.itens_de(session, cot.id))["desatualizado"] is True
     prontidao = ws.avaliar(session, cot)
-    assert prontidao.precisa_aprovacao is True
-    assert wf.PREMISSA_VELHA in {e.motivo for e in prontidao.excecoes}
-    assert prontidao.pode_emitir is False               # não sai em silêncio
+    assert wf.PREMISSA_VELHA not in {e.motivo for e in prontidao.excecoes}
+    assert prontidao.precisa_aprovacao is False
+    assert prontidao.pode_emitir is True                # 07/12/2026: liberado, sem aprovação
 
-    # escolha B: manter a premissa antiga, com alçada e motivo
+    # manter a premissa antiga (rota antiga, com alçada e motivo) continua aceito e não muda nada
     ws.manter_premissas_antigas(session, cot, ator=aprovador(),
                                 motivo="proposta já negociada com o cliente")
     session.commit()

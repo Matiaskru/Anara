@@ -68,10 +68,12 @@ VARIANTES = [
 EXTRAS = [
     ("listrado", "listrado"), ("stripe", "listrado"), ("open bag", "open bag"),
     ("oxford", "4 abas"), ("bordado", "bordado"), ("shawl", "gola xale"),
-    ("gola xale", "gola xale"), ("taupe", "taupe"), ("navy", "azul marinho"),
-    ("navy blue", "azul marinho"), ("verde", "verde"), ("microfibra", "microfibra"),
+    ("gola xale", "gola xale"), ("taupe", "taupe"), ("navy", "navy blue"),
+    ("navy blue", "navy blue"), ("verde", "verde"), ("microfibra", "microfibra"),
     ("impermeável", "impermeável"), ("tricô", "tricô"), ("egípcio", "egípcio"),
     ("open bag style", "open bag"),
+    # 07/12/2026: o festonê aparece no nome (fronha e lençol de cima) — a proposta precisa dizer o que é a peça
+    ("festonê", "com festonê"),
 ]
 
 TAMANHOS = ("PP", "P", "M", "G", "GG", "S", "L", "XL", "XXL")

@@ -57,6 +57,7 @@ class PdfInseguro(RuntimeError):
 
 ROTULO_FRETE = {"CIF": "Frete nacional", "FOB": "Por conta do cliente",
                 "A_COMBINAR": "A combinar — frete não incluído nesta proposta",
+                "A_PARTE": "Frete cobrado à parte — não incluído nesta proposta",
                 "OUTRO": "Conforme combinado"}
 
 
@@ -68,6 +69,7 @@ def _texto_frete(tipo: Optional[str], valor, texto_livre: Optional[str], rascunh
         CIF com valor      → "Frete nacional: R$ X"      (e o valor entra no total)
         FOB                → "Por conta do cliente"
         A_COMBINAR         → "A combinar"
+        A_PARTE            → "Frete cobrado à parte" (07/12/2026: fora de São Paulo capital)
         CIF sem valor      → rascunho: "a definir"; final: não acontece (blocker)
     """
     tipo = (tipo or "").upper()

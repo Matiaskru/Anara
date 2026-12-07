@@ -124,6 +124,22 @@ def criar_cotacao(s, **extra):
     return int(resposta.headers["location"].rsplit("/", 1)[1])
 
 
+def sem_sinal(s, cotacao_id):
+    """07/12/2026: a cotação nova nasce com 30% de sinal (`app/condicoes_padrao.py`). Os testes que medem a
+    cotação TRADICIONAL, sem sinal, dizem isso explicitamente: a vendedora desmarca "Possui sinal / entrada"
+    e o resto do cabeçalho fica como nasceu."""
+    from app.models import Cotacao
+    from app.routers.cotacoes import atualizar_cabecalho
+    c = s.get(Cotacao, cotacao_id)
+    chamar(atualizar_cabecalho, cotacao_id=cotacao_id, session=s, condicao_pagamento=c.condicao_pagamento,
+           estado_origem=c.estado_origem, estado_destino=c.estado_destino,
+           contribuinte_icms="sim" if c.contribuinte_icms else "nao", freight_type=c.freight_type,
+           possui_sinal="")
+    s.refresh(c)
+    assert not c.percentual_sinal
+    return cotacao_id
+
+
 def add_item(s, cotacao_id, produto_id, quantidade=10, modo="margem", valor=None):
     from app.routers.cotacoes import adicionar_item
     return corpo(chamar(adicionar_item, cotacao_id=cotacao_id, produto_id=produto_id,
@@ -236,7 +252,7 @@ def test_estado_origem_logistico_nao_mexe_mais_no_fiscal(s):
     """
     from app.models import CotacaoItem
     from app.routers.cotacoes import atualizar_cabecalho
-    cotacao_id = criar_cotacao(s)
+    cotacao_id = sem_sinal(s, criar_cotacao(s))
     preco_antes = add_item(s, cotacao_id, 1)["preco_negociado"]
 
     chamar(atualizar_cabecalho, cotacao_id=cotacao_id, session=s, condicao_pagamento="30",
@@ -294,7 +310,7 @@ def test_dentro_de_sp_o_contribuinte_nao_muda_o_preco(s):
     """Regra nova: SP → SP é 18% para contribuinte e para não contribuinte."""
     from app.models import CotacaoItem
     from app.routers.cotacoes import atualizar_cabecalho
-    cotacao_id = criar_cotacao(s)
+    cotacao_id = sem_sinal(s, criar_cotacao(s))
     preco_antes = add_item(s, cotacao_id, 1)["preco_negociado"]
     chamar(atualizar_cabecalho, cotacao_id=cotacao_id, session=s, condicao_pagamento="30",
            estado_origem="São Paulo", estado_destino="São Paulo", contribuinte_icms="nao",
@@ -311,7 +327,7 @@ def test_snapshot_fiscal_fica_gravado_no_item(s):
     com o item quando todos concordam, e diz "cotação mista" quando não concordam.
     """
     from app.models import Cotacao, CotacaoItem
-    cotacao_id = criar_cotacao(s, estado_destino="Rio de Janeiro", contribuinte_icms="nao")
+    cotacao_id = sem_sinal(s, criar_cotacao(s, estado_destino="Rio de Janeiro", contribuinte_icms="nao"))
     add_item(s, cotacao_id, 1)
 
     item = s.exec(select(CotacaoItem).where(CotacaoItem.cotacao_id == cotacao_id)).first()

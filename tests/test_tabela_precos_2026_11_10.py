@@ -22,7 +22,9 @@ ITENS = [x for x in LINHAS if x["tipo"] == "item"]
 TAPETES = ["N53", "N54", "N55", "N56", "N57"]
 LENCOIS_600 = [f"N{n}" for n in range(58, 73)]
 FRONHAS_600 = [f"N{n}" for n in range(73, 81)]
-SOB_CONSULTA = {"R029", "R030", "R031", "P042", "P043", "P044", "P045", "P046", "N49", "N52"}
+SOB_CONSULTA = {"R029", "R030", "R031", "P042", "P043", "P044", "P045", "P046", "N49"}
+# 07/12/2026: a capa de almofada de tricô (N52, "a definir") virou 8 itens com preço (orçamento Decor 191026)
+ALMOFADAS = [f"N{n}" for n in range(81, 89)]
 PALAVRAS_ECONOMICAS = ("custo", "cnet", "exw", "margem", "lucro", "markup", "câmbio", "memória")
 REV5 = "/Users/matiaskrueder/Downloads/Tabela comercial Anara 2026 - 15-10 REV5.xlsx"
 
@@ -47,8 +49,9 @@ def _secao_de(codigo):
 
 def test_linhas_sao_a_rev5_mais_os_itens_da_cotacao_ktc_20_10():
     codigos = [x["codigo"] for x in ITENS]
-    assert len(codigos) == 191 + 28 and len(set(codigos)) == len(codigos)
-    assert codigos[:3] == ["P001", "P002", "P003"] and codigos[-6:] == ["N52"] + TAPETES
+    assert len(codigos) == 191 + 28 - 1 + 8 and len(set(codigos)) == len(codigos)
+    assert codigos[:3] == ["P001", "P002", "P003"] and codigos[-13:] == ALMOFADAS + TAPETES
+    assert "N52" not in codigos
     # 600 fios: lençóis/capas logo antes da 400 fios; fronhas no fim das fronhas Classic
     i = codigos.index("N58")
     assert codigos[i:i + 16] == LENCOIS_600 + ["P069"]
@@ -66,8 +69,8 @@ def test_vendedora_ve_todos_os_codigos_na_ordem_e_nenhuma_economia(session):
     html = _html(session, _novo_usuario("VENDEDOR_INTERNO"))
     posicoes = [html.find(f'<td class="codigo">{x["codigo"]}</td>') for x in ITENS]
     assert -1 not in posicoes and posicoes == sorted(posicoes)
-    assert html.count('<tr class="item">') == 219
-    assert html.count("Preço sob consulta") == 10 and "Sem preço neste cenário" not in html
+    assert html.count('<tr class="item">') == 226
+    assert html.count("Preço sob consulta") == 9 and "Sem preço neste cenário" not in html
     texto = html.lower()
     assert not [p for p in PALAVRAS_ECONOMICAS if p in texto]
 
@@ -88,14 +91,22 @@ def test_preco_fixo_publicado(codigo, estado, contrib, prazo, b2b):
 
 
 def test_cada_celula_bate_com_a_planilha():
-    """B2B, tabela e escada de toda célula da BASE da REV5 (27 UFs × contribuinte × 6 prazos)."""
+    """B2B, tabela e escada de toda célula da BASE da REV5 (27 UFs × contribuinte × 6 prazos).
+
+    Exceção deliberada: o 300 fios 70/30 (P096–P110) foi revisto em 07/12/2026 para 93% do 300 100% algodão
+    (`scripts/tabela_precos_2026_12_07/baixar_300_7030.py`); a regra nova é conferida célula a célula em
+    `tests/test_pedidos_2026_12_07.py::test_300_fios_7030_e_93pct_do_100_algodao_em_toda_celula`."""
     import os
+    from scripts.tabela_precos_2026_12_07.baixar_300_7030 import EQUIVALENTE
     if not os.path.exists(REV5):
         pytest.skip("planilha REV5 não está nesta máquina")
     base = openpyxl.load_workbook(REV5, data_only=True)["BASE"]
-    conferidas = 0
+    conferidas = revistas = 0
     for r in base.iter_rows(min_row=2, values_only=True):
         if not r[0]:
+            continue
+        if r[1] in EQUIVALENTE:
+            revistas += 1
             continue
         for k, prazo in enumerate(tp.PRAZOS):
             bloco = r[4 + 6 * k:10 + 6 * k]
@@ -106,7 +117,7 @@ def test_cada_celula_bate_com_a_planilha():
             escada = [float(preco_por_desconto(tabela, D(d))) for d in ("0.10", "0.20", "0.30", "0.40")]
             assert [float(tabela), *escada, b2b] == pytest.approx([float(x) for x in bloco], abs=0.001), (r[0], prazo)
             conferidas += 1
-    assert conferidas == 58644
+    assert revistas == 15 * 54 and conferidas == 58644 - 15 * 54 * 6
 
 
 def test_cambio_novo_nao_mexe_no_preco(session):

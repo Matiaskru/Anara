@@ -2,9 +2,10 @@
 
 Regra do Matias (10/11): "os preços agora se mantêm... a regra não seria manter a margem, mas sim o preço".
 Em 12/11: "deixe a tabela e o sistema coerentes". Produto que está na tabela, em cenário que a tabela tem
-(um dos 6 prazos, sem sinal, mesmo fiscal com que a tabela foi formada), forma o B2B pelo preço PUBLICADO;
-a margem é a que esse preço dá sobre o custo real. Fora disso (sinal, outra finalidade fiscal, cartão,
-produto fora da tabela, margem forçada) continua pela margem-alvo.
+(um dos 6 prazos, mesmo fiscal com que a tabela foi formada), forma o B2B pelo preço PUBLICADO;
+a margem é a que esse preço dá sobre o custo real. Fora disso (outra finalidade fiscal, cartão,
+produto fora da tabela, margem forçada) continua pela margem-alvo. Com sinal (07/12/2026), o preço é o da
+tabela na condição do saldo.
 """
 import pytest
 
@@ -85,10 +86,11 @@ def test_cotacao_forma_recomendado_e_tabela_pelo_preco_publicado(session, fornec
 
 def test_fora_do_cenario_da_tabela_continua_pela_margem(session, fornecedores):
     p = _p111(session, fornecedores)
-    # sinal: a tabela não tem esse preço
+    # sinal (07/12/2026, Matias: "preço da tabela igual"): o preço é o da tabela na condição do saldo
     cen = _cenario_do_form(session, {"estado_destino": "São Paulo", "contribuinte": "nao", "condicao_pagamento": "30"})
     cen.percentual_sinal = 0.3
-    assert ps.memoria_do_preco(session, p, cen)["b2b"]["origem_b2b"] == "MARGEM_ALVO"
+    b2b = ps.memoria_do_preco(session, p, cen)["b2b"]
+    assert b2b["origem_b2b"] == "TABELA_DE_PRECOS" and b2b["preco_b2b"] == tp.preco_b2b("P111", "São Paulo", False, "30")
     # outra finalidade com efeito fiscal (contribuinte interestadual revenda × uso e consumo da tabela)
     padrao = ps.cenario_padrao_catalogo(session)
     outra = "REVENDA" if padrao.finalidade != "REVENDA" else "USO_CONSUMO"

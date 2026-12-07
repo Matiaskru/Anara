@@ -123,7 +123,11 @@ def test_lista_da_tabela_e_coerente_com_os_itens_calculados():
     # e 600 fios N58–N80, `app/ktc_20_10_2026_itens.json`)
     novos = json.load(open(os.path.join(RAIZ, "app", "ktc_20_10_2026_itens.json"), encoding="utf-8"))["novos"]
     assert tc.SKUS_KTC_20_10 == {n["sku_key"]: n["codigo"] for n in novos}
-    assert len(tc.SKUS) == 187 + 28 and len(set(codigos)) == len(codigos)
+    # 07/12/2026: a N52 (capa de almofada "a definir") saiu e entraram as 8 capas Decor N81–N88
+    assert tc.SKUS_DECOR_ALMOFADAS == {i["sku_key"]: i["codigo"] for i in json.load(open(os.path.join(
+        RAIZ, "app", "decor_almofadas_2026_12_07.json"), encoding="utf-8"))["itens"]}
+    assert "N52" not in codigos
+    assert len(tc.SKUS) == 187 + 28 - 1 + 8 and len(set(codigos)) == len(codigos)
     assert {c["sku_key"] for c in calculados} == {k for k in tc.SKUS if k.startswith("CALC · ")}
     assert {c["codigo"] for c in calculados} <= set(codigos) and len(calculados) == 37
     # N50/N51 saíram da tabela (rev. 5); BL-001..003 estão fora da oferta

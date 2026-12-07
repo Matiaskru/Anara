@@ -508,7 +508,7 @@ def ver_trilha(request: Request, entidade: str = "",
 # ---------------------------------------------------------------------------
 @router.get("/admin/catalogo-tabela", response_class=HTMLResponse)
 def catalogo_tabela(request: Request, cadastrados: str = "", session: Session = Depends(get_session)):
-    """Prévia dos itens da Tabela de preços (cotação KTC 20/10) que ainda não são SKU — sem gravar nada."""
+    """Prévia dos itens da Tabela de preços (KTC 20/10 e capas Decor) que ainda não são SKU — sem gravar nada."""
     from app import catalogo_tabela as ct
     exigir_economia_gerenciavel(request)
     linhas = ct.previa(session)

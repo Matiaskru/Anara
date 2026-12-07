@@ -497,6 +497,13 @@ details.mais[open] > summary::before { content: "▾ "; }
   cursor: grab; box-shadow: var(--shadow); font-size: 12px; }
 .kcard:active { cursor: grabbing; }
 .kcard.arrastando { opacity: .5; }
+/* 07/12/2026: ordem dos produtos na proposta — alça de arrastar na linha do item */
+.col-arrastar { width: 22px; padding-left: 2px !important; padding-right: 0 !important; }
+.alca-arrastar { border: 0; background: none; color: var(--gray); cursor: grab; touch-action: none; padding: 4px 2px;
+  font-size: 14px; line-height: 1; letter-spacing: -3px; user-select: none; -webkit-user-select: none; }
+.alca-arrastar:active { cursor: grabbing; }
+.alca-arrastar:focus-visible { outline: 2px solid var(--copper, #b87333); border-radius: 3px; }
+tr.arrastando { opacity: .55; background: var(--surface-2, #f4efe8); }
 .kcard .cliente { font-weight: 700; }
 .kcard .projeto { color: var(--gray); margin-top: 1px; }
 .kcard .valor { font-weight: 700; margin-top: 5px; font-variant-numeric: tabular-nums; }

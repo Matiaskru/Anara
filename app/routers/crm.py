@@ -261,6 +261,9 @@ def nova_cotacao(request: Request, oportunidade_id: int,
                   finalidade=getattr(cliente, "finalidade", None),
                   contato_nome=getattr(contato, "nome", None),
                   departamento_contato=getattr(contato, "cargo", None))
+    # 07/12/2026: 30% de sinal e frete pela cidade do cliente, como em `/cotacoes` (`app/condicoes_padrao.py`)
+    from app import condicoes_padrao
+    condicoes_padrao.aplicar_na_cotacao_nova(cot, cliente, ator_email=getattr(ator, "email", None))
     session.add(cot)
     session.commit()
     session.refresh(cot)

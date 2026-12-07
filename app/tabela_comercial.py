@@ -237,7 +237,21 @@ SKUS_KTC_20_10 = {'KTC · Bath Mat · 2050 g/m² · 100/0 · borda em relevo · 
  'KTC · Pillow Case · 600TC Sateen 100% Cotton plain · 2 abas · flap 20 cm · 50x90': 'N78',
  'KTC · Pillow Case · 600TC Sateen 100% Cotton plain · 3 abas · flap 20 cm · 50x90': 'N79',
  'KTC · Pillow Case · 600TC Sateen 100% Cotton plain · 4 abas · flap 20 cm · 50x90': 'N80'}
-SKUS = {**SKUS, **SKUS_KTC_20_10}
+
+#: 07/12/2026 (pedido do Matias: "colocar preços das almofadas de tricot, que estão sem"): a capa de almofada de tricô
+#: da Decor, que estava na tabela como N52 "medida a definir" (sob consulta), vira 8 itens com preço — 4 tramas × 35x50
+#: e 30x40, orçamento Decor "ORÇAMENTO ANARA - 191026". A N52 sai da tabela (o SKU continua no catálogo, fora da busca).
+#: SKUs gravados por `app/catalogo_tabela.py` (dados: `app/decor_almofadas_2026_12_07.json`).
+SKUS_DECOR_ALMOFADAS = {'DECOR_TRICOT · Capa de almofada · RELEVO · 35x50': 'N81',
+ 'DECOR_TRICOT · Capa de almofada · RELEVO · 30x40': 'N82',
+ 'DECOR_TRICOT · Capa de almofada · SOFIA · 35x50': 'N83',
+ 'DECOR_TRICOT · Capa de almofada · SOFIA · 30x40': 'N84',
+ 'DECOR_TRICOT · Capa de almofada · AREZZO · 35x50': 'N85',
+ 'DECOR_TRICOT · Capa de almofada · AREZZO · 30x40': 'N86',
+ 'DECOR_TRICOT · Capa de almofada · SISSI · 35x50': 'N87',
+ 'DECOR_TRICOT · Capa de almofada · SISSI · 30x40': 'N88'}
+SAIRAM_DA_TABELA = {'N52'}
+SKUS = {k: c for k, c in {**SKUS, **SKUS_KTC_20_10, **SKUS_DECOR_ALMOFADAS}.items() if c not in SAIRAM_DA_TABELA}
 
 def _normalizar(texto):
     return " ".join((texto or "").split())

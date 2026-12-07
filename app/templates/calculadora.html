@@ -110,13 +110,19 @@
               <option value="4">4 abas</option>
             </select></div>
           <div class="field"><label for="flap_cm">Flap (cm)</label><input type="number" name="flap_cm" id="flap_cm" step="1" value="20"></div>
-          <div class="field"><label for="festone">Festonê</label>
-            <select name="festone" id="festone"><option value="">Não</option><option value="sim">Sim</option></select></div>
         </div>
         <div style="font-size:10.5px; color:var(--gray);">
           {% if economia %}Corte do envelope com flap e abas; costura 0,50 sem abas e 0,75 com
           abas; festonê +0,10.{% else %}Corte do envelope com flap e abas, como a KTC produz.{% endif %}
           Bordado ou logotipo especial não é calculável: registre como pedido para a KTC.
+        </div>
+      </div>
+
+      <div id="bloco-festone" class="field" style="display:none;">
+        <label for="festone">Festonê</label>
+        <select name="festone" id="festone" onchange="ajustarFestone()"><option value="">Não</option><option value="sim">Sim</option></select>
+        <div id="festone-a-cotar" style="font-size:10.5px; color:var(--gray); margin-top:4px; display:none;">
+          Lençol de cima com festonê: a KTC ainda não deu preço. O sistema não calcula — registre o pedido para cotar.
         </div>
       </div>
 

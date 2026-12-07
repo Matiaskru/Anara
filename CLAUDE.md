@@ -445,6 +445,9 @@ margem, mas sim o preço"; 12/11: "deixe a tabela e o sistema coerentes").
   `app/ktc_20_10_2026_itens.json`): prévia sem gravar e cadastro idempotente pelo caminho da calculadora, com a
   cotação KTC registrada.
 - Margem pode cair muito se o custo subir: não há piso automático — acompanhar no Dashboard/memória.
+- **07/12/2026 — 300 fios 70/30 (P096–P110) = 93% do 300 fios 100% algodão** da mesma peça, célula a célula
+  (`scripts/tabela_precos_2026_12_07/baixar_300_7030.py`, idempotente; versão "rev. 5 · 300 fios 70/30 em
+  07/12/2026"). A REV5 o deixava acima do 100% algodão (fórmula provisória de outubro); a KTC cobra ~7% menos.
 
 ## Workflow comercial (Sessão 6)
 

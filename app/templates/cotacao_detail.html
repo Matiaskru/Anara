@@ -57,9 +57,10 @@
   {% else %}
   <div class="small">Os preços desta cotação foram formados com parâmetros que mudaram desde então. Atualizar recalcula os preços com os valores de hoje.</div>
   {% endif %}
+  {# 07/12/2026: manter os valores não pede mais aprovação — é o padrão; atualizar é opcional. #}
+  <div class="small mt-8">Pode emitir assim, sem aprovação: os preços continuam os desta cotação.</div>
   <div class="flex mt-8">
     <form method="post" action="/cotacoes/{{ cotacao.id }}/premissas/atualizar"><button class="btn btn-copper btn-sm" type="submit">Atualizar e recalcular</button></form>
-    <button class="btn btn-ghost btn-sm" type="button" onclick="manterPremissas({{ cotacao.id }})">Manter os valores desta cotação</button>
   </div>
 </div></div>
 {% endif %}
@@ -104,6 +105,7 @@
           <select id="c-frete" name="freight_type" data-material {% if not editavel %}disabled{% endif %} onchange="document.getElementById('c-frete-valor-wrap').hidden = this.value !== 'CIF'">
             <option value="CIF" {{ 'selected' if cotacao.freight_type == 'CIF' else '' }}>Anara entrega</option>
             <option value="FOB" {{ 'selected' if cotacao.freight_type == 'FOB' else '' }}>Por conta do cliente</option>
+            <option value="A_PARTE" {{ 'selected' if cotacao.freight_type == 'A_PARTE' else '' }}>Cobrado à parte</option>
             <option value="A_COMBINAR" {{ 'selected' if cotacao.freight_type == 'A_COMBINAR' else '' }}>A combinar</option>
           </select>
           <div id="c-frete-valor-wrap" {% if cotacao.freight_type != 'CIF' %}hidden{% endif %}>
@@ -207,6 +209,7 @@
       <div class="tw">
       <table id="tabela-itens">
         <thead><tr>
+          {% if editavel %}<th class="col-arrastar" aria-label="Ordem"></th>{% endif %}
           <th class="col-produto">Produto</th><th class="num">Qtd.</th>
           <th class="num oculta-mobile" title="Preço de tabela: referência cheia do produto">Tabela</th>
           <th class="num" title="Preço recomendado para venda B2B — o menor preço dentro da sua autonomia">B2B</th>
@@ -222,6 +225,8 @@
           {% set nova = it.politica_comercial == 'POLITICA_COMERCIAL_2026-09-21' %}
           <tr data-item-id="{{ it.id }}" data-travado="{{ '1' if travado else '0' }}" data-politica="{{ 'nova' if nova else 'anterior' }}" data-preco="{{ '%.2f'|format(it.preco_negociado or 0) }}" data-qtd="{{ it.quantidade }}" data-tabela="{{ '%.2f'|format(it.preco_tabela or 0) }}"
               {% if economia %}data-lucro="{{ it.lucro }}" data-custo="{{ it.custo_total }}"{% endif %}>
+            {# 07/12/2026: arrastar a alça (mouse/toque) ou setas do teclado muda a sequência na proposta e no PDF #}
+            {% if editavel %}<td class="col-arrastar"><button type="button" class="alca-arrastar" data-arrastar title="Arraste para mudar a ordem na proposta" aria-label="Mudar a ordem de {{ it.nome_produto }} (setas para cima e para baixo)">⋮⋮</button></td>{% endif %}
             <td><div style="font-weight:700;">{{ it.nome_produto }}</div>
               <div class="small muted">{{ it.especificacao or '' }}</div>
               {% if custo_pendente(it.status_custo_item) %}<span class="tag tag-review">{{ it.status_custo_item|rotulo_custo }}</span>{% endif %}
@@ -323,13 +328,6 @@
 <script>
 const COTACAO_ID = {{ cotacao.id }};
 const NEGOCIACAO_INICIAL = {{ negociacao|tojson if negociacao else 'null' }};
-async function manterPremissas(id) {
-  if (!confirm('Manter os valores desta cotação?\n\nOs preços não mudam. A decisão fica registrada e entra na aprovação.')) return;
-  const r = await anaraFetch(`/cotacoes/${id}/premissas/manter`, {method: 'POST'});
-  if (!r.ok) { anaraToast(r.erro, 'erro'); return; }
-  const aviso = document.querySelector('.aviso-premissas');
-  if (aviso) aviso.innerHTML = '<div>Decisão registrada: esta cotação mantém as premissas atuais.</div>';
-}
 </script>
 <script src="/static/js/cotacao.js?v={{ versao_estatica }}"></script>
 {% if economia %}<script src="/static/js/memoria.js?v={{ versao_estatica }}"></script>{% endif %}

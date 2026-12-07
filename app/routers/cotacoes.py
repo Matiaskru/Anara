@@ -485,7 +485,12 @@ def exigir_venda(session: Session, *, ator, cliente_id: int, oportunidade_id=Non
 
 
 def criar_cotacao_da_venda(session: Session, request: Request, op, *, ator, **campos) -> Cotacao:
-    """O caminho canônico de criação: cliente e vínculo vêm da venda; o resto é herdado."""
+    """O caminho canônico de criação: cliente e vínculo vêm da venda; o resto é herdado.
+
+    07/12/2026: sem sinal/frete informados, a cotação nasce com 30% de sinal e o frete pela cidade do cliente
+    (São Paulo capital: frete incluso; resto do Brasil: cobrado à parte) — `app/condicoes_padrao.py`.
+    """
+    from app import condicoes_padrao
     from app import crm_service as crm
     from app.models import Oportunidade  # noqa: F401
     cliente = session.get(Cliente, op.cliente_id)
@@ -507,6 +512,10 @@ def criar_cotacao_da_venda(session: Session, request: Request, op, *, ator, **ca
         departamento_contato=herdado["departamento_contato"],
         validade_dias=dias, validade_em=agora + timedelta(days=dias),
         termos_texto=cfg.txt(session, "termos_padrao"))
+    condicoes_padrao.aplicar_na_cotacao_nova(
+        cotacao, cliente, ator_email=getattr(ator, "email", None),
+        sinal_informado=campos.get("percentual_sinal") is not None,
+        frete_informado=bool(campos.get("freight_type")))
     _gravar_snapshot_fiscal(session, cotacao)
     session.add(cotacao)
     session.flush()
@@ -518,7 +527,7 @@ def criar_cotacao_da_venda(session: Session, request: Request, op, *, ator, **ca
 @router.post("/cotacoes")
 def criar(request: Request, cliente_id: int = Form(...), condicao_pagamento: str = Form("30"),
           estado_destino: str = Form(""), contribuinte_icms: str = Form("sim"),
-          freight_type: str = Form(TipoFrete.cif.value),
+          freight_type: str = Form(""),
           contato_id: str = Form(""), oportunidade_id: str = Form(""),
           nova_venda: str = Form(""),
           session: Session = Depends(get_session)):
@@ -542,7 +551,7 @@ def criar(request: Request, cliente_id: int = Form(...), condicao_pagamento: str
         session, request, op, ator=ator,
         contato_id=int(contato_id) if contato_id.isdigit() else None,
         condicao_pagamento=condicao_pagamento, estado_destino=estado_destino or None,
-        contribuinte_icms=(contribuinte_icms == "sim"), freight_type=freight_type)
+        contribuinte_icms=(contribuinte_icms == "sim"), freight_type=freight_type or None)
     session.commit()
     session.refresh(cotacao)
     return RedirectResponse(url=f"/cotacoes/{cotacao.id}", status_code=303)
@@ -677,7 +686,7 @@ def _detalhe(request: Request, cotacao: Cotacao, session: Session):
     cotacao_id = cotacao.id
     cliente = session.get(Cliente, cotacao.cliente_id)
     itens = session.exec(select(CotacaoItem).where(CotacaoItem.cotacao_id == cotacao_id)
-                         .order_by(CotacaoItem.ordem)).all()
+                         .order_by(CotacaoItem.ordem, CotacaoItem.id)).all()
     _regras, regra_icms, contexto = montar_regras(cotacao, session)
     # A mesma avaliação que a emissão faz — a tela não pode prometer o que a emissão recusa.
     prontidao = ws.avaliar(session, cotacao, frete=ws.frete_para_avaliar(session, cotacao))
@@ -1273,7 +1282,9 @@ def adicionar_item(request: Request, cotacao_id: int, produto_id: int = Form(...
     ordem_atual = session.exec(select(CotacaoItem)
                                .where(CotacaoItem.cotacao_id == cotacao_id)).all()
     item = CotacaoItem(
-        cotacao_id=cotacao_id, produto_id=produto.id, ordem=len(ordem_atual),
+        # 07/12/2026: entra no FIM. `len()` repetia a posição de um item que ficou depois de uma remoção
+        cotacao_id=cotacao_id, produto_id=produto.id,
+        ordem=max((it.ordem or 0 for it in ordem_atual), default=-1) + 1,
         nome_produto=produto.nome, especificacao=produto.especificacao,
         categoria=produto.categoria, quantidade=quantidade, custo_unitario=custo,
         preco_base=produto.preco_base or 0.0, modo_edicao=modo, valor_editado=valor,
@@ -1395,6 +1406,37 @@ def memoria_item(request: Request, cotacao_id: int, item_id: int,
     return JSONResponse(ps.memoria_do_preco(session, produto, cotacao,
                                             preco_negociado=item.preco_negociado,
                                             quantidade=item.quantidade))
+
+
+@router.post("/cotacoes/{cotacao_id}/itens/ordem")
+async def reordenar_itens(cotacao_id: int, request: Request, session: Session = Depends(get_session)):
+    """A sequência dos produtos na proposta (07/12/2026, pedido do Matias): a vendedora arrasta a linha para cima ou
+    para baixo e a proposta (tela e PDF) segue essa ordem.
+
+    Recebe `ordem` = ids dos itens separados por vírgula, na ordem nova — TODOS os itens da cotação, cada um uma vez.
+    Ordem não é material (não entra no fingerprint): não muda preço, comissão nem aprovação. Emitida é imutável.
+    """
+    exigir_autenticado(request)
+    cotacao = session.get(Cotacao, cotacao_id)
+    if cotacao is None:
+        return JSONResponse({"erro": "não encontrado"}, status_code=404)
+    ws.exigir_editavel(cotacao, "mudar a ordem dos produtos")
+    form = await request.form()
+    try:
+        ids = [int(x) for x in str(form.get("ordem") or "").split(",") if x.strip()]
+    except ValueError:
+        return JSONResponse({"erro": "Ordem inválida."}, status_code=400)
+    itens = session.exec(select(CotacaoItem).where(CotacaoItem.cotacao_id == cotacao_id)).all()
+    por_id = {it.id: it for it in itens}
+    if len(ids) != len(set(ids)) or set(ids) != set(por_id):
+        return JSONResponse({"erro": "A lista de produtos mudou. Recarregue a página e tente de novo."},
+                            status_code=409)
+    for posicao, item_id in enumerate(ids):
+        if por_id[item_id].ordem != posicao:
+            por_id[item_id].ordem = posicao
+            session.add(por_id[item_id])
+    session.commit()
+    return JSONResponse({"ok": True, "ordem": ids})
 
 
 @router.delete("/cotacoes/{cotacao_id}/itens/{item_id}")
@@ -1551,7 +1593,7 @@ def duplicar(cotacao_id: int, session: Session = Depends(get_session)):
     # cotação nova faria. A cotação original não é tocada.
     itens_originais = session.exec(select(CotacaoItem)
                                    .where(CotacaoItem.cotacao_id == cotacao_id)
-                                   .order_by(CotacaoItem.ordem)).all()
+                                   .order_by(CotacaoItem.ordem, CotacaoItem.id)).all()
     for it in itens_originais:
         produto_atual = session.get(Produto, it.produto_id) if it.produto_id else None
         regras, _regra, ctx = montar_regras(nova, session, produto_atual)
@@ -1607,7 +1649,7 @@ def gerar_pdf(request: Request, cotacao_id: int, session: Session = Depends(get_
         return RedirectResponse(url="/cotacoes", status_code=303)
     cliente = session.get(Cliente, cotacao.cliente_id)
     itens = session.exec(select(CotacaoItem).where(CotacaoItem.cotacao_id == cotacao_id)
-                         .order_by(CotacaoItem.ordem)).all()
+                         .order_by(CotacaoItem.ordem, CotacaoItem.id)).all()
 
     # Onda 1: item com cenário fiscal ou condição financeira irresolvida não sai em PDF final.
     # O rascunho continua salvo e editável; o que não acontece é o documento comercial sair com

@@ -86,12 +86,11 @@
 
       <div class="grid-2">
         <div class="field">
-          <label>Tipo de frete</label>
-          <select name="freight_type">
-            {% for t in tipos_frete %}
-            <option value="{{ t }}" {{ 'selected' if t == 'FOB' else '' }}>{{ t }}</option>
-            {% endfor %}
-          </select>
+          <label>Frete e sinal</label>
+          <small style="color:var(--gray);font-size:11.5px;line-height:1.5;display:block;">
+            Cliente em São Paulo capital: Anara entrega com frete incluso. Demais cidades: frete cobrado à parte.
+            A cotação já nasce com 30% de sinal e o saldo na condição escolhida. Tudo ajustável na cotação.
+          </small>
         </div>
         <div class="field">
           <label>Cliente é contribuinte de ICMS?</label>

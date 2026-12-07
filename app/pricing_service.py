@@ -159,11 +159,15 @@ def b2b_da_tabela_fixa(session: Session, cotacao: Cotacao, produto: Optional[Pro
     tabela (`tabela_comercial.codigo_do_produto`) e cenário que a tabela tem, o B2B da cotação, da
     calculadora e do catálogo é o publicado (`tabela_precos.preco_b2b`) — e a margem sai do custo real.
 
-    "Cenário que a tabela tem" = um dos 6 prazos, sem sinal, e o MESMO fiscal com que a tabela foi
-    formada para aquele estado e contribuinte (cenário padrão do catálogo: origem, finalidade). Outra
-    finalidade, outra origem, sinal ou cartão: a tabela não tem esse preço — o B2B continua pela margem.
+    "Cenário que a tabela tem" = um dos 6 prazos e o MESMO fiscal com que a tabela foi formada para aquele
+    estado e contribuinte (cenário padrão do catálogo: origem, finalidade). Outra finalidade, outra origem ou
+    cartão: a tabela não tem esse preço — o B2B continua pela margem.
+
+    Sinal (07/12/2026, decisão do Matias: "preço da tabela igual"): com sinal/entrada, o preço é o da tabela na
+    condição do SALDO — o sinal não muda o preço publicado; o encargo menor fica na margem. `percentual_sinal`
+    continua na assinatura porque os chamadores o passam; não decide mais nada aqui.
     """
-    if produto is None or fiscal is None or (percentual_sinal or 0) > 0:
+    if produto is None or fiscal is None:
         return None
     from app import tabela_comercial as tc
     from app import tabela_precos as tp

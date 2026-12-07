@@ -608,7 +608,12 @@ def payload_vendedora(av: Avaliacao) -> dict:
         "subtotal_tabela": para_float(av.subtotal_tabela) if av.subtotal_tabela else None,
         "desconto_vs_tabela_pct": para_float(av.desconto_vs_tabela_pct),
         "frete": {"tipo": av.frete_tipo, "valor": para_float(av.frete_valor),
-                  "incluido_no_total": av.frete_no_total},
+                  "incluido_no_total": av.frete_no_total,
+                  # 07/12/2026: frete incluso (CIF, valor 0, confirmado) — a mesma regra do PDF
+                  # (`pdf_bridge`): a Anara entrega sem cobrar à parte. Antes o painel dizia "a definir".
+                  "incluso": bool(av.frete_tipo == TipoFrete.cif.value and av.frete_valor is not None
+                                  and av.frete_valor == ZERO
+                                  and getattr(av.cotacao, "freight_manual_confirmado", False))},
         "total_proposta": para_float(av.total_proposta),
         "comissao_estimada_pct_efetiva": para_float(av.taxa_efetiva),
         "comissao_estimada_valor": para_float(av.comissao_total_valor),

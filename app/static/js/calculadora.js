@@ -37,12 +37,31 @@ function escolherFamilia(btn) {
   if (alvo && alvo.style.display !== "none") alvo.querySelector("input")?.focus();
 }
 
+// Festonê (07/12/2026): fronha calcula; lençol de cima com festonê não tem preço da KTC e vira pedido de cotação.
+const FAMILIAS_FESTONE_A_COTAR = ["Top Sheet"];
+
+function festoneACotar() {
+  const familia = document.getElementById("familia").value;
+  const festone = document.getElementById("festone");
+  return FAMILIAS_FESTONE_A_COTAR.includes(familia) && festone && !festone.disabled && festone.value === "sim";
+}
+
+function ajustarFestone() {
+  const aCotar = festoneACotar();
+  mostrar("festone-a-cotar", aCotar);
+  mostrar("btn-calcular", !aCotar && ["tecido", "toalha", "fronha"].includes(tipoDaFamilia()));
+  mostrar("acoes-registro", aCotar || tipoDaFamilia() === "sem_formula");
+  mostrar("resultado", false);
+  mostrar("resultado-vazio", true);
+}
+
 function ajustarFormulario() {
   const tipo = tipoDaFamilia();
   const calculavel = tipo === "tecido" || tipo === "toalha" || tipo === "fronha";
   mostrar("bloco-medida", calculavel);
   mostrar("bloco-tecido", tipo === "tecido" || tipo === "fronha");
   mostrar("bloco-fronha", tipo === "fronha");
+  mostrar("bloco-festone", tipo === "fronha" || FAMILIAS_FESTONE_A_COTAR.includes(document.getElementById("familia").value));
   mostrar("bloco-toalha", tipo === "toalha");
   mostrar("bloco-comercial", calculavel);
   if (document.getElementById("bloco-extras")) mostrar("bloco-extras", tipo === "tecido" || tipo === "fronha");
@@ -52,6 +71,7 @@ function ajustarFormulario() {
   mostrar("resultado", false);
   mostrar("resultado-vazio", true);
 
+  ajustarFestone();
   if (tipo === "sem_formula") {
     document.getElementById("sem-formula").textContent =
       "A KTC nunca demonstrou a regra de consumo dessa família, então o sistema não calcula — " +
