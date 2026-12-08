@@ -11,6 +11,11 @@ Ordem de prioridade:
    GSM é o dado técnico real;
 4. **peso técnico da família** — último recurso, para produto sem dimensão (chinelo).
 
+Fora da régua: **`PREMISSA APROVADA`** (08/12/2026) — peso que a KTC não informou, mas que o
+proprietário aprovou como premissa suficiente para compromisso firme, com fonte e motivo
+registrados (`governanca_produtos.registrar_peso`). Não é "REAL KTC" e nunca é exibido como tal:
+o tipo e o aviso aparecem no Admin e na memória do preço.
+
 Função pura: recebe as tabelas já lidas do banco.
 """
 from dataclasses import dataclass
@@ -20,10 +25,18 @@ from typing import Optional
 from app.dinheiro import D, para_float
 
 
+#: Peso de premissa aprovado pelo proprietário (08/12/2026): sustenta compromisso firme, mas não é peso da fábrica.
+PREMISSA_APROVADA = "PREMISSA APROVADA"
+#: O que se pode registrar como peso próprio do SKU.
+TIPOS_REGISTRAVEIS = ("REAL KTC", "ESTIMADO", PREMISSA_APROVADA)
+AVISO_PREMISSA = ("Peso: premissa aprovada pelo proprietário, não informado pela KTC — substitua pelo peso real "
+                  "quando a KTC mandar.")
+
+
 @dataclass
 class PesoResolvido:
     peso_kg: Optional[Decimal]
-    tipo: Optional[str]          # "REAL KTC" | "ESTIMADO" | "TÉCNICO"
+    tipo: Optional[str]          # "REAL KTC" | "ESTIMADO" | "TÉCNICO" | "PREMISSA APROVADA"
     fonte: Optional[str]
     gsm_efetivo: Optional[Decimal] = None
 

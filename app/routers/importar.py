@@ -117,8 +117,9 @@ def confirmar(request: Request, token: str = Form(...), nome_arquivo: str = Form
         produto.base_importacao_id = base.id
         produto.ativo = True
 
-        # peso real informado pela KTC nunca é substituído pelo estimado da planilha
-        peso_real_atual = produto.peso_tipo == "REAL KTC"
+        # peso real informado pela KTC nunca é substituído pelo estimado da planilha — nem a premissa aprovada
+        # pelo proprietário (08/12/2026), que é decisão registrada e só muda por ato explícito no Admin
+        peso_real_atual = produto.peso_tipo in ("REAL KTC", "PREMISSA APROVADA")
         for campo in MEMORIA:
             if peso_real_atual and campo in ("peso_kg", "peso_fonte", "peso_tipo"):
                 continue

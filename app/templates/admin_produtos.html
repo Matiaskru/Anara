@@ -59,7 +59,7 @@
         <td class="num">{{ ('US$ %.2f'|format(d.exw_usd)) if d.exw_usd else '—' }}<span class="sub">{{ d.exw_data or '' }}</span></td>
         <td class="num">
           {%- if d.peso_kg %}{{ '%.3f kg'|format(d.peso_kg) }}
-            <span class="sub">{{ 'REAL' if d.peso_situacao == 'REAL' else 'ESTIMADO' }}
+            <span class="sub">{{ {'REAL': 'REAL', 'PREMISSA': 'PREMISSA APROVADA · não informado pela KTC'}.get(d.peso_situacao, 'ESTIMADO') }}
               {%- if d.peso_origem == 'ANALOGIA_HISTORICA' %} · herdado{% endif %}</span>
             {%- if d.peso_fonte %}<span class="sub" title="{{ d.peso_fonte }}">{{ d.peso_fonte[:44] }}…</span>{% endif %}
           {%- else %}—<span class="sub">AUSENTE</span>{% endif %}

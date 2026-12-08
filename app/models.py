@@ -880,7 +880,7 @@ class Produto(SQLModel, table=True):
     ii_aplicado: Optional[float] = None
     peso_kg: Optional[float] = None
     peso_fonte: Optional[str] = None
-    peso_tipo: Optional[str] = None              # "REAL KTC" | "ESTIMADO"
+    peso_tipo: Optional[str] = None              # "REAL KTC" | "ESTIMADO" | "PREMISSA APROVADA" (08/12/2026)
     # --- Proteção comercial de precificação (22/09/2026, migration 0025) ---
     # A alíquota de I.I. preferencial que formava o custo deste SKU até 22/09/2026, pinada
     # como fator de formação de preço (fração). Desde então o I.I. econômico da KTC é 0%; o

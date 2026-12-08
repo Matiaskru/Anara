@@ -38,7 +38,8 @@ from app.dinheiro import ZERO, D, D0, para_float
 from app.nationalization import PremissasNacionalizacao, nacionalizar, referencia_comercial
 from app.payment_terms import encargo_com_sinal, resolver_encargo, validar_percentual_sinal
 from app import peso_historico as ph
-from app.peso import PesoResolvido, resolver_peso
+from app.peso import AVISO_PREMISSA as AVISO_PREMISSA_PESO
+from app.peso import PREMISSA_APROVADA, PesoResolvido, resolver_peso
 from app.pricing_engine import TaxRuleSet, icms_excluido_da_base, pis_cofins_efetivo
 
 # Famílias com fórmula industrial demonstrada e validada pela KTC. A fronha entrou na Sessão 2
@@ -1076,6 +1077,14 @@ def custo_net(session: Session, produto: Produto) -> dict:
     # produto sem peso gravado (o caso da calculadora, e de SKU novo) tem o peso estimado aqui.
     # Peso real da KTC nunca é tocado — `peso_do_produto` só estima quando não existe.
     peso_kg = produto.peso_kg
+    if peso_kg is not None and produto.peso_tipo == PREMISSA_APROVADA:
+        # 08/12/2026: peso de premissa APROVADO pelo proprietário (fonte e motivo no cadastro e na auditoria).
+        # Não marca ESTIMADO — é a decisão registrada de que ele basta para compromisso firme —, mas nunca passa
+        # por peso da fábrica: o tipo e o aviso vão para a memória e para o Admin.
+        memoria["peso"] = {"peso_kg": para_float(D(peso_kg)), "tipo": PREMISSA_APROVADA,
+                           "fonte": produto.peso_fonte}
+        memoria["peso_premissa_aprovada"] = True
+        memoria["avisos"].append(AVISO_PREMISSA_PESO + (f" Fonte: {produto.peso_fonte}" if produto.peso_fonte else ""))
     if peso_kg is not None and produto.peso_tipo == "ESTIMADO":
         # 13/10/2026: peso PRÓPRIO do SKU, mas estimado (âncora/análogo/área × GSM) — forma
         # preço normalmente e o status sai ESTIMADO, como o peso herdado por analogia. Antes
@@ -1212,6 +1221,10 @@ def peso_herdado_do_historico(session: Session, produto: Produto):
 
 def peso_do_produto(session: Session, produto: Produto) -> PesoResolvido:
     """Peso real da KTC quando existe; senão estima pela régua da planilha."""
+    if produto.peso_kg and produto.peso_tipo == PREMISSA_APROVADA:
+        # premissa aprovada é o peso do SKU (não se reestima por cima), com o tipo dela — nunca "REAL KTC"
+        return PesoResolvido(D(produto.peso_kg), PREMISSA_APROVADA,
+                             produto.peso_fonte or "Peso de premissa aprovado pelo proprietário")
     peso_real = produto.peso_kg if (produto.peso_tipo == "REAL KTC") else None
     if peso_real is None and produto.peso_kg and produto.peso_tipo is None:
         peso_real = produto.peso_kg

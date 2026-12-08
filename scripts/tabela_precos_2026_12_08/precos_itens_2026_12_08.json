@@ -896,7 +896,7 @@
 {
 "codigo": "N49",
 "grupo": "daune",
-"nome": "Protetor de colchão 140x200 · matelassado com slip · impermeável · manta 120 g",
+"nome": "Protetor de colchão Double 140x200 · matelassado com slip · impermeável · manta 120 g",
 "bruto": 152.96,
 "cnet": 122.153856,
 "status": "CONFIRMADO",
@@ -1338,7 +1338,7 @@
 {
 "codigo": "N91",
 "grupo": "daune",
-"nome": "Pillow top 143x203 · 90% penas 10% plumas",
+"nome": "Pillow top Double 143x203 · 90% penas 10% plumas",
 "bruto": 663.6,
 "cnet": 529.95096,
 "status": "CONFIRMADO",
@@ -1780,7 +1780,7 @@
 {
 "codigo": "N92",
 "grupo": "daune",
-"nome": "Pillow top 143x203 · 100% fibras de poliéster",
+"nome": "Pillow top Double 143x203 · 100% fibras de poliéster",
 "bruto": 462.0,
 "cnet": 368.9532,
 "status": "CONFIRMADO",
@@ -2222,7 +2222,7 @@
 {
 "codigo": "N93",
 "grupo": "ktc",
-"nome": "Colcha waffle 180x245 · 360 g/m² · 100% algodão · branca",
+"nome": "Colcha waffle Single 180x245 · 360 g/m² · 100% algodão · branca",
 "exw_usd": 17.68,
 "peso_kg": 1.5876,
 "peso_tipo": "ESTIMADO",
@@ -2667,7 +2667,7 @@
 {
 "codigo": "N94",
 "grupo": "ktc",
-"nome": "Colcha waffle 230x245 · 360 g/m² · 100% algodão · branca",
+"nome": "Colcha waffle Double/Queen 230x245 · 360 g/m² · 100% algodão · branca",
 "exw_usd": 22.18,
 "peso_kg": 2.0286,
 "peso_tipo": "ESTIMADO",
@@ -3112,7 +3112,7 @@
 {
 "codigo": "N95",
 "grupo": "ktc",
-"nome": "Colcha waffle 270x245 · 360 g/m² · 100% algodão · branca",
+"nome": "Colcha waffle King 270x245 · 360 g/m² · 100% algodão · branca",
 "exw_usd": 25.78,
 "peso_kg": 2.3814,
 "peso_tipo": "ESTIMADO",
@@ -3557,7 +3557,7 @@
 {
 "codigo": "N96",
 "grupo": "ktc",
-"nome": "Colcha basket weave 180x245 · 400 g/m² · 100% algodão · branca",
+"nome": "Colcha basket weave Single 180x245 · 400 g/m² · 100% algodão · branca",
 "exw_usd": 19.35,
 "peso_kg": 1.764,
 "peso_tipo": "ESTIMADO",
@@ -4002,7 +4002,7 @@
 {
 "codigo": "N97",
 "grupo": "ktc",
-"nome": "Colcha basket weave 230x245 · 400 g/m² · 100% algodão · branca",
+"nome": "Colcha basket weave Double/Queen 230x245 · 400 g/m² · 100% algodão · branca",
 "exw_usd": 24.3,
 "peso_kg": 2.254,
 "peso_tipo": "ESTIMADO",
@@ -4447,7 +4447,7 @@
 {
 "codigo": "N98",
 "grupo": "ktc",
-"nome": "Colcha basket weave 270x245 · 400 g/m² · 100% algodão · branca",
+"nome": "Colcha basket weave King 270x245 · 400 g/m² · 100% algodão · branca",
 "exw_usd": 28.26,
 "peso_kg": 2.646,
 "peso_tipo": "ESTIMADO",

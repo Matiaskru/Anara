@@ -29,6 +29,8 @@ from app import custo_service as cs
 from app import pricing_service as ps
 from app.dinheiro import D, para_float
 from app.models import CostMethod, Fornecedor, Produto, StatusCusto, TipoFornecedor, Usuario
+from app.peso import AVISO_PREMISSA, PREMISSA_APROVADA
+from app.peso import TIPOS_REGISTRAVEIS as TIPOS_PESO_REGISTRAVEIS
 
 ORIGEM = "admin:governanca-produtos"
 
@@ -81,9 +83,11 @@ class LinhaGovernanca:
 
     @property
     def peso_situacao(self) -> str:
-        """REAL · ESTIMADO · AUSENTE — o que a tela mostra sem o operador ter de interpretar."""
+        """REAL · PREMISSA · ESTIMADO · AUSENTE — o que a tela mostra sem o operador ter de interpretar."""
         if not self.peso_kg:
             return "AUSENTE"
+        if self.peso_tipo == PREMISSA_APROVADA:
+            return "PREMISSA"
         return "REAL" if (self.peso_tipo or "").upper().startswith("REAL") else "ESTIMADO"
 
     def como_dict(self) -> dict:
@@ -138,6 +142,9 @@ def diagnosticar(session: Session, produto: Produto) -> LinhaGovernanca:
             "EXW calculado pela fórmula KTC sem calibração desta construção (nenhuma cotação "
             "recente da mesma construção para comparar). Forma preço e sai em proposta; para "
             "compromisso firme, registre a cotação da KTC ou calibre a construção.")
+    if produto.peso_kg and produto.peso_tipo == PREMISSA_APROVADA:
+        # não é pendência que trave: é o aviso de que o peso é premissa, para nunca ser lido como peso da fábrica
+        pendencias.append(AVISO_PREMISSA + (f" Fonte: {produto.peso_fonte}" if produto.peso_fonte else ""))
     if status == StatusCusto.a_cotar.value:
         pendencias.append("Não há custo nem EXW para este SKU. Registre a cotação do fornecedor "
                           "(EXW em US$ para a KTC, custo em R$ para fornecedor nacional).")
@@ -254,10 +261,17 @@ def registrar_peso(session: Session, produto: Produto, *, peso_kg, tipo: str, fo
 
     `tipo` distingue o que a KTC informou (`REAL KTC`) do que a Anara estimou (`ESTIMADO`), e a
     diferença fica no cadastro: estimativa nunca vira "peso informado pela fábrica".
+
+    `PREMISSA APROVADA` (08/12/2026, Matias: "pode subir sem o peso ainda, faz uma premissa aí comparando"): o
+    proprietário declara que a premissa basta para compromisso firme. Só OWNER registra; o status deixa de ser
+    ESTIMADO pelo peso, e o aviso "premissa aprovada, não informado pela KTC" fica no Admin e na memória.
+    Peso por analogia, peso ESTIMADO comum e EXW de fórmula continuam como antes.
     """
     _exigir(fonte and fonte.strip(), "Peso exige fonte — de onde veio o número.")
     _exigir(motivo and motivo.strip(), "Registrar peso exige motivo.")
-    _exigir(tipo in ("REAL KTC", "ESTIMADO"), "Tipo de peso inválido.")
+    _exigir(tipo in TIPOS_PESO_REGISTRAVEIS, "Tipo de peso inválido.")
+    _exigir(tipo != PREMISSA_APROVADA or getattr(ator, "papel", None) == "OWNER",
+            "Só o proprietário aprova peso de premissa.")
     peso = D(peso_kg)
     _exigir(peso is not None and peso > 0, "O peso precisa ser um número positivo em kg.")
     antes = f"peso {produto.peso_kg} ({produto.peso_tipo or 'sem tipo'})"

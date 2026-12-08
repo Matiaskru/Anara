@@ -12,7 +12,8 @@ const GOV_ACOES = {
     campos: [
       {nome: "peso_kg", label: "Peso da peça (kg)", tipo: "number", passo: "0.001", obrigatorio: true},
       {nome: "tipo", label: "Origem do peso", tipo: "select",
-       opcoes: [["REAL KTC", "Informado pela fábrica"], ["ESTIMADO", "Estimado pela Anara"]]},
+       opcoes: [["REAL KTC", "Informado pela fábrica"], ["ESTIMADO", "Estimado pela Anara"],
+                ["PREMISSA APROVADA", "Premissa aprovada pelo proprietário (libera venda; não é peso da KTC)"]]},
       {nome: "fonte", label: "Fonte (obrigatória)", tipo: "text", obrigatorio: true,
        dica: "ex.: e-mail KTC 22/09/2026 · packing list · medição interna"},
       {nome: "documento", label: "Documento", tipo: "text"},

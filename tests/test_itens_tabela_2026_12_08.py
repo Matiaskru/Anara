@@ -117,6 +117,15 @@ def test_layout_das_linhas_novas():
     assert {_secoes_de(c) for c in ("N99", "N100")} == {("COLCHAS", "Manta térmica 400 g/m² · 100% algodão")}
     assert [ITENS[c]["medida"] for c in COLCHAS] == ["1,80x2,45", "2,30x2,45", "2,70x2,45"] * 2 + \
                                                      ["1,85x2,30", "1,60x2,30"]
+    # 08/12 (Matias): nome de tamanho na descrição — 1,40/1,43 = Double; colcha 2,30 = Double/Queen (como a KTC);
+    # travesseiro e manta térmica sem nome de tamanho, como os outros da tabela. A medida fica na coluna do lado.
+    assert {c: ITENS[c]["descricao"] for c in CODIGOS} == {
+        "N89": "Travesseiro", "N90": "Travesseiro", "N49": "Protetor de colchão Double",
+        "N91": "Pillow Top Double", "N92": "Pillow Top Double",
+        "N93": "Colcha waffle Single", "N94": "Colcha waffle Double/Queen", "N95": "Colcha waffle King",
+        "N96": "Colcha basket weave Single", "N97": "Colcha basket weave Double/Queen", "N98": "Colcha basket weave King",
+        "N99": "Manta térmica", "N100": "Manta térmica"}
+    assert all(ITENS[c]["medida"] for c in CODIGOS)
 
 
 # --- o motor forma o preço publicado ----------------------------------------------------------------------
@@ -221,6 +230,12 @@ def test_cadastro_cria_os_13_com_o_custo_registrado_e_o_preco_da_tabela(session)
     for it, grupo, _ in _todos(dados):
         p = produtos[it["sku_key"]]
         assert p.ativo and tc.codigo_do_produto(p) == it["codigo"] and p.nome == it["nome"]
+        # proposta: nome com o tamanho (Double, Single…) e a medida; a especificação do lado começa pela medida
+        medida = f"{it['largura_cm']}x{it['comprimento_cm']}"
+        assert f" {medida} · " in p.nome and p.especificacao.startswith(medida + " · ")
+        tamanho = ITENS[it["codigo"]]["descricao"].split()[-1]
+        if tamanho in ("Single", "Double", "Double/Queen", "King"):
+            assert f" {tamanho} {medida} · " in p.nome, p.nome
         ref = session.exec(select(CustoReferencia).where(CustoReferencia.produto_id == p.id)).all()
         assert len(ref) == 1
         if grupo is dados["daune"]:
