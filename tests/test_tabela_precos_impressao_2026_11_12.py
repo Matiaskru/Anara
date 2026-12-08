@@ -25,7 +25,7 @@ def test_cada_coluna_de_preco_tem_caixa_e_classe_propria(session):
         assert f'<th class="num pc pc-{i}">' in html
         assert f".tp-tabela.sem-{i} .pc-{i} {{ display: none; }}" in html
     # cada linha com preço tem as 6 células marcadas; a de "sob consulta" se ajusta às colunas visíveis
-    assert html.count('<td class="num pc pc-0">') == html.count('<td class="num b2b pc pc-5">') == 226 - 9
+    assert html.count('<td class="num pc pc-0">') == html.count('<td class="num b2b pc pc-5">') == 238 - 8
     assert "Imprimir / salvar PDF" in html and "window.print()" in html
 
 
@@ -39,7 +39,7 @@ def test_impressao_tem_o_cenario_e_nao_leva_comissao_nem_nota_interna(session):
     assert ".filters, .tp-nota, .tp-colunas" in estilo           # filtros, nota interna e caixas não imprimem
     assert ".tp-tabela th .com" in estilo                          # o "% com." do cabeçalho não imprime
     assert ".tp-tabela.uma-coluna th .rot-unico { display: inline; }" in estilo   # uma coluna só: "Preço (R$)"
-    assert html.count('<span class="so-impressao">Sob consulta</span>') == 9    # N52 saiu (07/12)
+    assert html.count('<span class="so-impressao">Sob consulta</span>') == 8    # N52 saiu (07/12); N49 com preço (08/12)
     # a nota "· COMISSÃO FIXA 5%" das seções Daune/Decor é da vendedora: na tela aparece, na impressão não
     assert html.count('<span class="so-tela"> · COMISSÃO FIXA 5% EM QUALQUER PREÇO</span>') == 8
     assert "PESEIRAS DE TRICOT<span" in html
@@ -80,7 +80,7 @@ def test_excel_leva_so_as_colunas_marcadas_e_todos_os_produtos(session):
     linhas = list(wb.active.iter_rows(values_only=True))
     cab = next(row for row in linhas if row[0] == "Código")
     assert list(cab)[4:] == ["−10%", "−30%"]
-    assert sum(1 for row in linhas if isinstance(row[0], str) and re.match(r"^(P|N|R|E|BR-)\d", row[0])) == 226
+    assert sum(1 for row in linhas if isinstance(row[0], str) and re.match(r"^(P|N|R|E|BR-)\d", row[0])) == 238
     assert "São Paulo" in r.headers["content-disposition"] or "S%C3%A3o%20Paulo" in r.headers["content-disposition"]
 
 

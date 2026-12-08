@@ -19,6 +19,12 @@ tecido 400TC 100% algodão só preenche composição/trama, e o SKU grava 600 fi
 família da capa (Cushion Cover) e o custo de compra BRUTO é registrado pelo caminho do Admin
 (`governanca_produtos.registrar_custo_nacional`, base bruto → crédito de PIS/COFINS da Decor). Sem peso: fornecedor
 nacional não tem frete internacional.
+
+08/12/2026: os itens que a Silvana pediu (dados em `app/tabela_itens_2026_12_08.json`) entram pela mesma tela.
+Daune (travesseiro 100% penas N89/N90, protetor com slip 1,40x2,00 N49, pillow top 1,43x2,03 N91/N92): preço de
+fábrica BRUTO do Marcelo registrado por `registrar_custo_nacional` (créditos da Daune). KTC (colchas e mantas
+térmicas N93–N100, cotação ANARA24112026): família Blanket, EXW cotado registrado por `registrar_exw_ktc`, peso
+estimado pela régua (área × g/m²; a KTC não informou) — ESTIMADO como os da KTC 20/10.
 """
 import json
 import os
@@ -32,6 +38,8 @@ ARQUIVO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ktc_20_10_20
 ARQUIVO_DECOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "decor_almofadas_2026_12_07.json")
 ORIGEM = "catalogo-tabela-2026-11-12"
 ORIGEM_DECOR = "catalogo-tabela-2026-12-07"
+ARQUIVO_2026_12_08 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tabela_itens_2026_12_08.json")
+ORIGEM_2026_12_08 = "catalogo-tabela-2026-12-08"
 CENARIO = {"estado_destino": "São Paulo", "contribuinte": "nao", "condicao_pagamento": "30"}
 
 
@@ -46,6 +54,16 @@ def carregar_decor() -> dict:
     with open(ARQUIVO_DECOR, encoding="utf-8") as f:
         dados = json.load(f)
     dados["data_ref"] = date.fromisoformat(dados["data"])
+    return dados
+
+
+def carregar_2026_12_08() -> dict:
+    """Os dois grupos de 08/12: `daune` (cada item com a sua data e mensagem) e `ktc` (uma cotação)."""
+    with open(ARQUIVO_2026_12_08, encoding="utf-8") as f:
+        dados = json.load(f)
+    dados["ktc"]["data_ref"] = date.fromisoformat(dados["ktc"]["data"])
+    for it in dados["daune"]["itens"]:
+        it["data_ref"] = date.fromisoformat(it["data"])
     return dados
 
 
@@ -123,11 +141,61 @@ def produto_novo_decor(session: Session, item: dict, dados: dict):
                    ativo=True)
 
 
+def _fornecedor(session: Session, codigo: str):
+    from app.models import Fornecedor
+    fornecedor = session.exec(select(Fornecedor).where(Fornecedor.codigo == codigo)).first()
+    if fornecedor is None:
+        raise ValueError(f"fornecedor {codigo} não cadastrado")
+    return fornecedor
+
+
+def produto_novo_daune(session: Session, item: dict, dados: dict):
+    """Item Daune de 08/12 em memória (fora da sessão), com o CNET do preço de fábrica BRUTO do Marcelo.
+
+    Mesmos campos dos SKUs Daune que já estão na tabela (família, categoria, medidas). O CNET em memória só serve à
+    prévia; no cadastro o custo é registrado como referência versionada (`registrar_custo_nacional`, base bruto).
+    """
+    from app import custo_service as cs
+    from app.dinheiro import para_float
+    from app.models import CostMethod, Produto
+    conta = cs.cnet_nacional(item["custo_bruto"])
+    return Produto(sku_key=item["sku_key"], categoria=item["categoria"], subcategoria=item["categoria"],
+                   familia=item["familia"], nome=item["nome"], especificacao=item["especificacao"],
+                   fornecedor_id=_fornecedor(session, dados["fornecedor"]).id,
+                   largura_cm=float(item["largura_cm"]), comprimento_cm=float(item["comprimento_cm"]),
+                   cost_method=CostMethod.daune_direct.value, custo_unitario=para_float(conta.cnet),
+                   nome_original=f"{item['especificacao']} (Daune, preço de {item['data_ref']:%d/%m/%Y})", ativo=True)
+
+
+def produto_novo_colcha(session: Session, item: dict, dados: dict):
+    """Colcha/manta térmica KTC (família Blanket) em memória, com o EXW cotado e o peso estimado pela régua.
+
+    Não há fórmula industrial de cobertor: o EXW é o da cotação ANARA24112026. O peso não veio da KTC — a régua do
+    sistema estima por área × g/m² e o produto fica ESTIMADO (cota, forma B2B, emite; fechar venda pede o peso real).
+    """
+    from app import pricing_service as ps
+    from app.dinheiro import para_float
+    from app.models import CostMethod, Produto
+    p = Produto(sku_key=item["sku_key"], categoria="Colcha", familia="Blanket", nome=item["nome"],
+                especificacao=item["especificacao"], fornecedor_id=_fornecedor(session, dados["fornecedor"]).id,
+                largura_cm=float(item["largura_cm"]), comprimento_cm=float(item["comprimento_cm"]), gsm=item["gsm"],
+                cotton_pct=1.0, poliester_pct=0.0, plain_or_stripe="plain", construcao=item["construcao"].lower(),
+                cor="white", cost_method=CostMethod.ktc_quoted.value, exw_cotado_usd=item["exw_usd"],
+                exw_cotado_data=dados["data_ref"], exw_cotado_fonte=fonte(item, dados),
+                nome_original=f"{item['item_ktc']} · {item['especificacao_ktc']}", ativo=True)
+    peso = ps.peso_do_produto(session, p)
+    if peso.peso_kg:
+        p.peso_kg, p.peso_tipo, p.peso_fonte = para_float(peso.peso_kg), peso.tipo, peso.fonte
+    return p
+
+
 def _itens(session: Session):
-    """(item, dados, produto existente ou None, montar) de todos os itens — KTC 20/10 e capas Decor."""
+    """(item, dados, produto existente ou None, montar) de todos os itens — KTC 20/10, capas Decor e os de 08/12."""
     from app.models import Produto
-    ktc, decor = carregar(), carregar_decor()
-    for dados, itens, montar in ((ktc, ktc["novos"], produto_novo), (decor, decor["itens"], produto_novo_decor)):
+    ktc, decor, d1208 = carregar(), carregar_decor(), carregar_2026_12_08()
+    for dados, itens, montar in ((ktc, ktc["novos"], produto_novo), (decor, decor["itens"], produto_novo_decor),
+                                 (d1208["daune"], d1208["daune"]["itens"], produto_novo_daune),
+                                 (d1208["ktc"], d1208["ktc"]["itens"], produto_novo_colcha)):
         for it in itens:
             existente = session.exec(select(Produto).where(Produto.sku_key == it["sku_key"])).first()
             yield it, dados, existente, montar
@@ -194,6 +262,14 @@ def cadastrar(session: Session, ator) -> dict:
             _cadastrar_decor(session, it, dados, ator)
             criados.append(it["codigo"])
             continue
+        if montar is produto_novo_daune:
+            _cadastrar_daune(session, it, dados, ator)
+            criados.append(it["codigo"])
+            continue
+        if montar is produto_novo_colcha:
+            _cadastrar_colcha(session, it, dados, ator)
+            criados.append(it["codigo"])
+            continue
         prod = produto_novo(session, it, dados)
         prod.precisa_revisao = False
         prod.custo_ref_nota = f"Item {it['codigo']} da Tabela de preços (cotação KTC 20/10, SN {it['sn']})"
@@ -233,3 +309,42 @@ def _cadastrar_decor(session: Session, it: dict, dados: dict, ator) -> None:
                   escopo=f"SKU {prod.sku_key}", antes="—", depois=prod.nome, motivo=motivo, origem=ORIGEM_DECOR)
     gov.registrar_custo_nacional(session, prod, valor=it["custo_bruto"], base="bruto", data_ref=dados["data_ref"],
                                  documento=dados["documento"], fonte=dados["fonte"], motivo=motivo, ator=ator)
+
+
+def _cadastrar_daune(session: Session, it: dict, dados: dict, ator) -> None:
+    """Item Daune de 08/12: cria o SKU e registra o preço de fábrica BRUTO (versão, fonte, auditoria)."""
+    from app import admin_service as adm
+    from app import governanca_produtos as gov
+    from app import pricing_service as ps
+    prod = produto_novo_daune(session, it, dados)
+    prod.custo_unitario = None                       # o custo nasce da referência registrada abaixo
+    prod.precisa_revisao = False
+    prod.custo_ref_nota = f"Item {it['codigo']} da Tabela de preços (preço Daune passado pelo Marcelo)"
+    prod.margem_padrao_pct = ps.margem_padrao(session, prod).margem_pct
+    session.add(prod)
+    session.flush()
+    motivo = (f"Item {it['codigo']} da Tabela de preços (Daune, pedido da Silvana em 08/12/2026), "
+              "cadastrado no catálogo para a vendedora cotar")
+    adm.registrar(session, ator=ator, acao="CRIAR_PRODUTO", entidade="Produto", entidade_id=prod.id,
+                  escopo=f"SKU {prod.sku_key}", antes="—", depois=prod.nome, motivo=motivo, origem=ORIGEM_2026_12_08)
+    gov.registrar_custo_nacional(session, prod, valor=it["custo_bruto"], base="bruto", data_ref=it["data_ref"],
+                                 documento=it["documento"], fonte=dados["fonte"], motivo=motivo, ator=ator)
+
+
+def _cadastrar_colcha(session: Session, it: dict, dados: dict, ator) -> None:
+    """Colcha/manta térmica KTC de 08/12: cria o SKU (peso estimado) e registra a cotação ANARA24112026."""
+    from app import admin_service as adm
+    from app import governanca_produtos as gov
+    from app import pricing_service as ps
+    prod = produto_novo_colcha(session, it, dados)
+    prod.precisa_revisao = False
+    prod.custo_ref_nota = f"Item {it['codigo']} da Tabela de preços (cotação KTC ANARA24112026, SN {it['sn']})"
+    prod.margem_padrao_pct = ps.margem_padrao(session, prod).margem_pct
+    session.add(prod)
+    session.flush()
+    motivo = (f"Item {it['codigo']} da Tabela de preços (cotação KTC ANARA24112026 de 24/11/2026, pedido da Silvana "
+              "em 08/12/2026), cadastrado no catálogo para a vendedora cotar")
+    adm.registrar(session, ator=ator, acao="CRIAR_PRODUTO", entidade="Produto", entidade_id=prod.id,
+                  escopo=f"SKU {prod.sku_key}", antes="—", depois=prod.nome, motivo=motivo, origem=ORIGEM_2026_12_08)
+    gov.registrar_exw_ktc(session, prod, exw_usd=it["exw_usd"], data_ref=dados["data_ref"],
+                          documento=dados["documento"], fonte=fonte(it, dados), motivo=motivo, ator=ator)

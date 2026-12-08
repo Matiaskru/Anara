@@ -452,6 +452,15 @@ margem, mas sim o preço"; 12/11: "deixe a tabela e o sistema coerentes").
   célula da 2 abas × CNET 3/4 abas ÷ CNET 2 abas (KTC 01/12; o câmbio se cancela), só sobe — R200 (KTC cotou
   a 3 abas abaixo da 2 abas) ficou igual à R198 (`scripts/tabela_precos_2026_12_07/subir_fronhas_3_4_abas.py`).
   400 e 600 fios não foram mexidos. Versão "rev. 5 · 300 fios 70/30 e fronhas 3/4 abas em 07/12/2026".
+- **08/12/2026 — itens da Silvana (13 códigos, dados em `app/tabela_itens_2026_12_08.json`).** Daune, preço de
+  fábrica BRUTO do Marcelo → CNET → margem da Daune (8%, comissão fixa 5%, regra de 13/10; não depende do câmbio):
+  travesseiro 100% penas 50x70/50x90 (N89/N90), protetor com slip 1,40x2,00 (N49, deixou de ser "sob consulta") e
+  pillow top 1,43x2,03 90/10 e fibra (N91/N92). KTC QUOTATION ANARA24112026, família Blanket a **câmbio 5,75**
+  (escolha do Matias: item novo nasce com a margem-alvo sobre o custo de hoje; o resto da tabela segue a 5,19):
+  seção COLCHAS — waffle 360 (N93–N95), basket weave 400 (N96–N98), manta térmica 400 (N99/N100); peso estimado
+  pela régua → ESTIMADO. Preço calculado pelo sistema numa cópia (`scripts/tabela_precos_2026_12_08/
+  precos_itens_2026_12_08.py`, paridade N40/N53) e gravado por `aplicar_itens_2026_12_08.py`; linhas do layout à
+  mão; cadastro no catálogo por `/admin/catalogo-tabela`. Versão "… · itens da Silvana em 08/12/2026".
 
 ## Workflow comercial (Sessão 6)
 

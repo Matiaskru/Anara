@@ -127,7 +127,10 @@ def test_lista_da_tabela_e_coerente_com_os_itens_calculados():
     assert tc.SKUS_DECOR_ALMOFADAS == {i["sku_key"]: i["codigo"] for i in json.load(open(os.path.join(
         RAIZ, "app", "decor_almofadas_2026_12_07.json"), encoding="utf-8"))["itens"]}
     assert "N52" not in codigos
-    assert len(tc.SKUS) == 187 + 28 - 1 + 8 and len(set(codigos)) == len(codigos)
+    # 08/12/2026 (pedido da Silvana): 13 itens — Daune N49, N89–N92 e colchas/mantas KTC N93–N100
+    assert tc.SKUS_ITENS_2026_12_08 == {i["sku_key"]: i["codigo"] for g in ("daune", "ktc") for i in json.load(open(
+        os.path.join(RAIZ, "app", "tabela_itens_2026_12_08.json"), encoding="utf-8"))[g]["itens"]}
+    assert len(tc.SKUS) == 187 + 28 - 1 + 8 + 13 and len(set(codigos)) == len(codigos)
     assert {c["sku_key"] for c in calculados} == {k for k in tc.SKUS if k.startswith("CALC · ")}
     assert {c["codigo"] for c in calculados} <= set(codigos) and len(calculados) == 37
     # N50/N51 saíram da tabela (rev. 5); BL-001..003 estão fora da oferta

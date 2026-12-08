@@ -250,8 +250,26 @@ SKUS_DECOR_ALMOFADAS = {'DECOR_TRICOT · Capa de almofada · RELEVO · 35x50': '
  'DECOR_TRICOT · Capa de almofada · AREZZO · 30x40': 'N86',
  'DECOR_TRICOT · Capa de almofada · SISSI · 35x50': 'N87',
  'DECOR_TRICOT · Capa de almofada · SISSI · 30x40': 'N88'}
+#: 08/12/2026 (pedido da Silvana, preços no WhatsApp; colchas a câmbio 5,75 por escolha do Matias): Daune — travesseiro
+#: 100% penas 50x70/50x90 (N89/N90), protetor matelassado com slip 1,40x2,00 (N49, que estava sob consulta), pillow top
+#: 1,43x2,03 penas/fibra (N91/N92); KTC — colchas waffle e basket weave e mantas térmicas (N93–N100, cotação
+#: ANARA24112026). SKUs gravados por `app/catalogo_tabela.py` (dados: `app/tabela_itens_2026_12_08.json`).
+SKUS_ITENS_2026_12_08 = {'DAUNE · Travesseiros · 100% penas · 50x70': 'N89',
+ 'DAUNE · Travesseiros · 100% penas · 50x90': 'N90',
+ 'DAUNE · Protetor Colchão · Matelassado com slip · 140x200': 'N49',
+ 'DAUNE · Topper Colchão · 90% penas 10% plumas · 143x203': 'N91',
+ 'DAUNE · Topper Colchão · 100% fibras de poliéster · 143x203': 'N92',
+ 'KTC · Blanket · 100% Cotton Waffle 360 g/m² · white · 180x245': 'N93',
+ 'KTC · Blanket · 100% Cotton Waffle 360 g/m² · white · 230x245': 'N94',
+ 'KTC · Blanket · 100% Cotton Waffle 360 g/m² · white · 270x245': 'N95',
+ 'KTC · Blanket · 100% Cotton Basket Weave 400 g/m² · white · 180x245': 'N96',
+ 'KTC · Blanket · 100% Cotton Basket Weave 400 g/m² · white · 230x245': 'N97',
+ 'KTC · Blanket · 100% Cotton Basket Weave 400 g/m² · white · 270x245': 'N98',
+ 'KTC · Blanket · 100% Cotton Thermal 400 g/m² · white · 185x230': 'N99',
+ 'KTC · Blanket · 100% Cotton Thermal 400 g/m² · white · 160x230': 'N100'}
 SAIRAM_DA_TABELA = {'N52'}
-SKUS = {k: c for k, c in {**SKUS, **SKUS_KTC_20_10, **SKUS_DECOR_ALMOFADAS}.items() if c not in SAIRAM_DA_TABELA}
+SKUS = {k: c for k, c in {**SKUS, **SKUS_KTC_20_10, **SKUS_DECOR_ALMOFADAS, **SKUS_ITENS_2026_12_08}.items()
+        if c not in SAIRAM_DA_TABELA}
 
 def _normalizar(texto):
     return " ".join((texto or "").split())

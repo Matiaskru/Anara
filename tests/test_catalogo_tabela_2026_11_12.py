@@ -38,10 +38,10 @@ def test_previa_nao_grava_e_cadastrar_cria_os_28_com_o_preco_da_tabela(session):
     chaves = list(tc.SKUS_KTC_20_10)
     antes = session.exec(select(Produto).where(Produto.sku_key.in_(chaves))).all()
     html = _pagina(session, dono)
-    assert html.count("<strong>N") == 28 + 8                          # + as 8 capas de almofada Decor (07/12)
+    assert html.count("<strong>N") == 28 + 8 + 13                     # + 8 capas Decor (07/12) + 13 itens de 08/12
     assert session.exec(select(Produto).where(Produto.sku_key.in_(chaves))).all() == antes   # prévia não grava
     if not antes:
-        assert "36 a cadastrar" in html and "Cadastrar 36 produto(s)" in html
+        assert "49 a cadastrar" in html and "Cadastrar 49 produto(s)" in html
     linhas = ct.previa(session)
     assert all(l.ok for l in linhas), [(l.codigo, l.b2b, l.b2b_tabela, l.status) for l in linhas if not l.ok]
 

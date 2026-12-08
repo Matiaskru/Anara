@@ -22,9 +22,12 @@ ITENS = [x for x in LINHAS if x["tipo"] == "item"]
 TAPETES = ["N53", "N54", "N55", "N56", "N57"]
 LENCOIS_600 = [f"N{n}" for n in range(58, 73)]
 FRONHAS_600 = [f"N{n}" for n in range(73, 81)]
-SOB_CONSULTA = {"R029", "R030", "R031", "P042", "P043", "P044", "P045", "P046", "N49"}
+# 08/12/2026: N49 (protetor com slip 1,40x2,00) ganhou preço — Marcelo/Daune, pedido da Silvana
+SOB_CONSULTA = {"R029", "R030", "R031", "P042", "P043", "P044", "P045", "P046"}
 # 07/12/2026: a capa de almofada de tricô (N52, "a definir") virou 8 itens com preço (orçamento Decor 191026)
 ALMOFADAS = [f"N{n}" for n in range(81, 89)]
+# 08/12/2026 (pedido da Silvana): travesseiro 100% penas, pillow top 1,43x2,03 (Daune) e colchas/mantas térmicas (KTC)
+ITENS_2026_12_08 = [f"N{n}" for n in range(89, 101)]
 PALAVRAS_ECONOMICAS = ("custo", "cnet", "exw", "margem", "lucro", "markup", "câmbio", "memória")
 REV5 = "/Users/matiaskrueder/Downloads/Tabela comercial Anara 2026 - 15-10 REV5.xlsx"
 
@@ -49,7 +52,7 @@ def _secao_de(codigo):
 
 def test_linhas_sao_a_rev5_mais_os_itens_da_cotacao_ktc_20_10():
     codigos = [x["codigo"] for x in ITENS]
-    assert len(codigos) == 191 + 28 - 1 + 8 and len(set(codigos)) == len(codigos)
+    assert len(codigos) == 191 + 28 - 1 + 8 + len(ITENS_2026_12_08) and len(set(codigos)) == len(codigos)
     assert codigos[:3] == ["P001", "P002", "P003"] and codigos[-13:] == ALMOFADAS + TAPETES
     assert "N52" not in codigos
     # 600 fios: lençóis/capas logo antes da 400 fios; fronhas no fim das fronhas Classic
@@ -69,8 +72,8 @@ def test_vendedora_ve_todos_os_codigos_na_ordem_e_nenhuma_economia(session):
     html = _html(session, _novo_usuario("VENDEDOR_INTERNO"))
     posicoes = [html.find(f'<td class="codigo">{x["codigo"]}</td>') for x in ITENS]
     assert -1 not in posicoes and posicoes == sorted(posicoes)
-    assert html.count('<tr class="item">') == 226
-    assert html.count("Preço sob consulta") == 9 and "Sem preço neste cenário" not in html
+    assert html.count('<tr class="item">') == 238
+    assert html.count("Preço sob consulta") == 8 and "Sem preço neste cenário" not in html
     texto = html.lower()
     assert not [p for p in PALAVRAS_ECONOMICAS if p in texto]
 
