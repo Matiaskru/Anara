@@ -79,12 +79,12 @@ def test_vendedora_ve_todos_os_codigos_na_ordem_e_nenhuma_economia(session):
 
 
 @pytest.mark.parametrize("codigo,estado,contrib,prazo,b2b", [
-    ("P001", "São Paulo", False, "30", 67.62),          # toalha de banho Cairo
-    ("P112", "São Paulo", False, "30", 119.93),         # lençol de baixo 250 70/30
-    ("N55", "São Paulo", False, "30", 193.98),          # tapete 0,61x0,91 — o que a Ines passou ao cliente
-    ("N56", "São Paulo", False, "30", 292.89),          # tapete 0,69x1,22
-    ("N58", "São Paulo", False, "30", 169.76),          # lençol de cima 600 fios single (= planilha de 30/10)
-    ("N80", "São Paulo", False, "30", 59.70),           # fronha 600 fios 4 abas 50x90
+    ("P001", "São Paulo", False, "30", 72.73),          # toalha de banho Cairo
+    ("P112", "São Paulo", False, "30", 128.99),         # lençol de baixo 250 70/30
+    ("N55", "São Paulo", False, "30", 208.63),          # tapete 0,61x0,91 (a Ines passou 193,98 ao cliente, na rev. 5)
+    ("N56", "São Paulo", False, "30", 315.01),          # tapete 0,69x1,22
+    ("N58", "São Paulo", False, "30", 182.58),          # lençol de cima 600 fios single (rev. 5: 169,76)
+    ("N80", "São Paulo", False, "30", 64.21),           # fronha 600 fios 4 abas 50x90
 ])
 def test_preco_fixo_publicado(codigo, estado, contrib, prazo, b2b):
     linha = _linha(codigo, estado, contrib, prazo)
@@ -101,10 +101,12 @@ def test_cada_celula_bate_com_a_planilha():
     `tests/test_pedidos_2026_12_07.py::test_300_fios_7030_e_93pct_do_100_algodao_em_toda_celula`.
     E as fronhas de 3 e 4 abas que subiram no mesmo dia para a margem da de 2 abas (E02, E05, E06, R199, R201, R202;
     `subir_fronhas_3_4_abas.py`; conferidas em `test_fronha_3_4_abas_tem_a_margem_da_2_abas_em_toda_celula`).
-    A R200 não mudou (custo KTC menor que o da 2 abas) e continua conferida aqui."""
+    A R200 segue a 2 abas (custo KTC menor) e continua conferida aqui.
+    REV6 (15/12/2026): o item KTC é o da planilha REV5 × 1 + 0,70 × (5,75 ÷ 5,19 − 1); Daune, Decor e ELIS, iguais."""
     import os
     from scripts.tabela_precos_2026_12_07.baixar_300_7030 import EQUIVALENTE
     from scripts.tabela_precos_2026_12_07.subir_fronhas_3_4_abas import PAR_2_ABAS, fator
+    from scripts.tabela_precos_2026_12_15.aplicar_rev6 import FATOR, NACIONAIS, vezes
     fronhas_revistas = {c for c in PAR_2_ABAS if fator(c) > 1}
     assert len(fronhas_revistas) == 6
     if not os.path.exists(REV5):
@@ -122,9 +124,14 @@ def test_cada_celula_bate_com_a_planilha():
             if not all(isinstance(x, (int, float)) for x in bloco):
                 continue
             b2b = tp.preco_b2b(r[1], r[2], r[3] == "SIM", prazo)
+            rev5 = [float(x) for x in bloco]
+            if r[1] not in NACIONAIS:
+                novo = vezes(FATOR, round(rev5[5], 2))
+                cheia = D(novo) * 2
+                rev5 = [float(cheia), *(float(preco_por_desconto(cheia, D(d))) for d in ("0.10", "0.20", "0.30", "0.40")), novo]
             tabela = D(b2b) * 2
             escada = [float(preco_por_desconto(tabela, D(d))) for d in ("0.10", "0.20", "0.30", "0.40")]
-            assert [float(tabela), *escada, b2b] == pytest.approx([float(x) for x in bloco], abs=0.001), (r[0], prazo)
+            assert [float(tabela), *escada, b2b] == pytest.approx(rev5, abs=0.001), (r[0], prazo)
             conferidas += 1
     assert revistas == (15 + 6) * 54 and conferidas == 58644 - (15 + 6) * 54 * 6
 

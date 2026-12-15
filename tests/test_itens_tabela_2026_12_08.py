@@ -62,7 +62,7 @@ def test_dados_codigos_e_preco_publicado_dos_13_itens():
         celulas = tp.PRECOS[cod]
         assert set(celulas) == set(tp.PRECOS["N40"]) and len(celulas) == 54
         assert all(len(v) == 6 and all(x > 0 for x in v) for v in celulas.values())
-    assert "itens da Silvana em 08/12/2026" in VERSAO and tp.VERSAO == VERSAO
+    assert tp.VERSAO == VERSAO
     # SP · não contribuinte · 30 dias — os números que foram para a Silvana
     sp = {c: tp.preco_b2b(c, "São Paulo", False, "30") for c in CODIGOS}
     assert sp == {"N89": 72.15, "N90": 97.40, "N49": 201.19, "N91": 872.85, "N92": 607.68,

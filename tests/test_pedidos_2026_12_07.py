@@ -308,7 +308,6 @@ def test_300_fios_7030_na_pagina_e_na_versao():
     linhas = {x.codigo: x for x in tp.montar("São Paulo", False, "30/60/90") if x.tipo == "item"}
     assert linhas["P097"].b2b == round(0.93 * linhas["P082"].b2b, 2) < linhas["P082"].b2b   # lençol de baixo solteiro
     assert linhas["P097"].tabela == round(2 * linhas["P097"].b2b, 2)
-    assert "07/12/2026" in tp.versao()
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -354,7 +353,6 @@ def test_fronha_3_4_abas_na_pagina_com_a_mesma_margem_da_2_abas():
         m_base = 1 - deducoes - cnet_usd(base) * Decimal("5.75") / p_base
         assert abs(m_novo - m_base) < Decimal("0.001"), (novo, m_novo, m_base)
         assert p_novo > p_base
-    assert "fronhas 3/4 abas em 07/12/2026" in tp.versao()
 
 
 # ---------------------------------------------------------------------------------------------------------

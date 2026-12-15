@@ -50,14 +50,14 @@ def _b2b(session, produto, **cenario):
 def test_produto_da_tabela_tem_o_b2b_publicado_e_a_margem_absorve_o_custo(session, fornecedores):
     p = _p111(session, fornecedores)
     b = _b2b(session, p)
-    assert b["preco_b2b"] == tp.preco_b2b("P111", "São Paulo", False, "30") == 116.25
-    assert b["preco_tabela"] == 232.50 and b["origem_b2b"] == "TABELA_DE_PRECOS"
+    assert b["preco_b2b"] == tp.preco_b2b("P111", "São Paulo", False, "30") == 125.03
+    assert b["preco_tabela"] == 250.06 and b["origem_b2b"] == "TABELA_DE_PRECOS"
     # custo sobe 30%: o preço não se mexe, a margem cai
     p.exw_cotado_usd = 9.89 * 1.3
     session.add(p)
     session.commit()
     caro = _b2b(session, p)
-    assert caro["preco_b2b"] == 116.25 and caro["margem_realizada_no_b2b"] < b["margem_realizada_no_b2b"]
+    assert caro["preco_b2b"] == 125.03 and caro["margem_realizada_no_b2b"] < b["margem_realizada_no_b2b"]
 
 
 @pytest.mark.parametrize("estado,contrib,prazo", [("Bahia", "sim", "30/60/90"), ("Rio de Janeiro", "nao", "À VISTA"),
@@ -74,8 +74,8 @@ def test_cotacao_forma_recomendado_e_tabela_pelo_preco_publicado(session, fornec
     padrao = ps.cenario_padrao_catalogo(session)
     cot = nova_cotacao(session, contribuinte_icms=False, finalidade=padrao.finalidade, condicao_pagamento="30")
     it = add_item(session, cot, p)
-    assert (it.preco_recomendado, it.preco_tabela) == (116.25, 232.50)
-    assert it.preco_negociado == 116.25                     # entra no B2B, como sempre
+    assert (it.preco_recomendado, it.preco_tabela) == (125.03, 250.06)
+    assert it.preco_negociado == 125.03                     # entra no B2B, como sempre
     # mudou o cenário: o preço volta a ser o da tabela no cenário novo
     salvar_cabecalho(session, cot, estado_destino="Bahia", contribuinte_icms="sim", condicao_pagamento="30/60/90")
     from app import workflow_service as ws
@@ -123,4 +123,4 @@ def test_margem_forcada_continua_pela_margem(session, fornecedores):
     normal = _calcular("margem", net, 1, alvo, regras, contexto=ctx, margem_alvo=alvo, base_comercial=base)
     forcada = _calcular("margem", net, 1, D(alvo) + D("0.05"), regras, contexto=ctx, margem_alvo=alvo,
                         base_comercial=base)
-    assert float(normal.preco_negociado) == 116.25 and float(forcada.preco_negociado) != 116.25
+    assert float(normal.preco_negociado) == 125.03 and float(forcada.preco_negociado) != 125.03

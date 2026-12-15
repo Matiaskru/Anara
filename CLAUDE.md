@@ -433,7 +433,8 @@ margem, mas sim o preço"; 12/11: "deixe a tabela e o sistema coerentes").
 
 - **Tabela de preços** (`/tabela-precos`, menu de todos): linhas de `app/tabela_comercial_layout.py` e B2B fixo
   por código × "UF|SIM/NÃO" × prazo em `app/tabela_comercial_precos.json` (REV5 + 28 itens da KTC 20/10, todos
-  formados a câmbio 5,19). Gerados por `scripts/tabela_precos_2026_11_10/` — não editar à mão. Escolha de
+  formados a câmbio 5,19 e reajustados na REV6, abaixo). Não editar à mão nem rodar de novo os geradores de
+  10/11, 07/12 e 08/12: eles partem dos preços antigos. Escolha de
   colunas e impressão/PDF sem comissão nem nota interna.
 - **Cotação, calculadora e catálogo usam o mesmo preço:** `pricing_service.b2b_da_tabela_fixa` põe
   `contexto["b2b_fixo_tabela"]` quando o produto está na tabela (`tabela_comercial.codigo_do_produto`) e o
@@ -456,11 +457,20 @@ margem, mas sim o preço"; 12/11: "deixe a tabela e o sistema coerentes").
   fábrica BRUTO do Marcelo → CNET → margem da Daune (8%, comissão fixa 5%, regra de 13/10; não depende do câmbio):
   travesseiro 100% penas 50x70/50x90 (N89/N90), protetor com slip 1,40x2,00 (N49, deixou de ser "sob consulta") e
   pillow top 1,43x2,03 90/10 e fibra (N91/N92). KTC QUOTATION ANARA24112026, família Blanket a **câmbio 5,75**
-  (escolha do Matias: item novo nasce com a margem-alvo sobre o custo de hoje; o resto da tabela segue a 5,19):
+  (escolha do Matias: item novo nasce com a margem-alvo sobre o custo de hoje):
   seção COLCHAS — waffle 360 (N93–N95), basket weave 400 (N96–N98), manta térmica 400 (N99/N100); peso estimado
   pela régua → ESTIMADO. Preço calculado pelo sistema numa cópia (`scripts/tabela_precos_2026_12_08/
   precos_itens_2026_12_08.py`, paridade N40/N53) e gravado por `aplicar_itens_2026_12_08.py`; linhas do layout à
   mão; cadastro no catálogo por `/admin/catalogo-tabela`. Versão "… · itens da Silvana em 08/12/2026".
+
+- **15/12/2026 — REV6, a tabela vigente: base 5,75 com a regra 70/30 do Matias.** Quando o dólar sobe, **70% do
+  aumento vai para o preço e 30% a margem absorve**: preço KTC = preço a 5,19 × [1 + 0,70 × (5,75 ÷ 5,19 − 1)] =
+  × 1,07553 (+7,55%), 143 códigos (`scripts/tabela_precos_2026_12_15/aplicar_rev6.py`, recusa rodar duas vezes).
+  Iguais: Daune, Decor, ELIS (custo em real) e as colchas/mantas N93–N100 (já nasceram a 5,75). 300 70/30 = 93% do
+  100% algodão e fronhas 3/4 abas com a margem da 2 abas continuam valendo. Substitui os 5,80 de 26/11.
+  - O dólar de referência da tabela agora é **5,75**. Se o dólar mudar, o preço continua parado até o Matias
+    mandar; aí se aplica o 70/30 sobre a variação a partir de 5,75, nunca repasse cheio por conta própria.
+  - O texto da versão aparece para a vendedora: não citar câmbio, custo nem repasse nele.
 
 ## Workflow comercial (Sessão 6)
 

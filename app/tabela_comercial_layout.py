@@ -14,7 +14,7 @@ pillow top 1,43x2,03 N91 (penas) e N92 (fibra) entre o Single e o Queen; seção
 MANTAS.
 """
 
-VERSAO = '15/10/2026 — rev. 5 · 300 fios 70/30 e fronhas 3/4 abas em 07/12/2026 · itens da Silvana em 08/12/2026'
+VERSAO = '15/12/2026 — rev. 6'
 
 #: 238 produtos (8 sob consulta) e 47 cabeçalhos de seção
 LINHAS = [{'tipo': 'secao', 'nivel': 1, 'texto': 'TOALHAS'},
